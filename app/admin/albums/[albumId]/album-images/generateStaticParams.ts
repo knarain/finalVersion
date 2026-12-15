@@ -1,5 +1,5 @@
 export async function generateStaticParams() {
-  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api'
+  const apiBase = `${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080'}/api`
   const defaultIds = Array.from({ length: 50 }, (_, i) => String(i + 1))
 
   // Try to fetch album list from API
