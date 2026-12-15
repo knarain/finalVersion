@@ -14,6 +14,7 @@
 .studio :is(button,a),.welcome button,dialog button{cursor:pointer;transition:color .25s,background .25s,transform .25s}
 .studio :focus-visible,dialog :focus-visible,.welcome :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .studio section{scroll-margin-top:74px}
+.studio #gallery{scroll-margin-top:calc(var(--header-height) + 16px)}
 .studio :is(h1,h2,h3),.details :is(h2,h3),.welcome h1,.client-album h1,.workspace h1{font:500 clamp(2.65rem,5vw,4.6rem)/1 var(--display);letter-spacing:-.035em;text-wrap:balance}
 .studio h2{margin:1.4rem 0}
 .studio p{line-height:1.85}

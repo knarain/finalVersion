@@ -57,7 +57,7 @@ export default function HomePage() {
           <a className="ink" href="/#contact">Let’s work together</a>
         </div>
       </section>
-      <section className="chapter" id="gallery">
+      <section className="chapter" id="portfolio">
         <h2>Stories We’ve <em>Captured</em></h2>
         <p>A collection of moments, emotions and memories.</p>
         <div className="portfolio">{[2,0,4,1].map(i => <Photo key={i} index={i}/>)}</div>
@@ -87,7 +87,7 @@ export default function HomePage() {
       <div><a href="/#home" className="brand">Rashmi<small>Photography</small></a>
       <p>Capturing Happiness, one frame at a time.</p></div>
       <nav>{["Home","About","Gallery","Packages","Contact"].map(label =>
-        <a key={label} href={"#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
+        <a key={label} href={label === "Gallery" ? "/#gallery" : "#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
       <SeoLinks compact/>
       <ContactLinks/>
       <small>&copy; {new Date().getFullYear()} Rashmi Photography. All rights reserved.</small>
