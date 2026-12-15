@@ -1,5 +1,6 @@
 "use client"
 
+import { backendBase } from "@/lib/backend-base"
 import {createContext, useContext, useEffect, useState} from "react"
 import {usePathname} from "next/navigation"
 import axios from "axios"
@@ -27,7 +28,7 @@ export function useAccount() {
   return account
 }
 
-export const adminApi = process.env.NEXT_PUBLIC_API_BASE_URL + "/api/admin"
+export const adminApi = backendBase + "/api/admin"
 
 export function parseProfile(body: any): Profile {
   const data = body?.results ?? body?.data
@@ -83,7 +84,7 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
     const interceptor = axios.interceptors.response.use(undefined, error => {
       if (live && error.response?.status === 401 &&
           error.config?.headers?.Authorization === "Bearer " + token &&
-          error.config?.url?.startsWith(process.env.NEXT_PUBLIC_API_BASE_URL + "/api/")) {
+          error.config?.url?.startsWith(backendBase + "/api/")) {
         expireSession()
       }
       return Promise.reject(error)

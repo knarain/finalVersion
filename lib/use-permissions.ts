@@ -1,3 +1,4 @@
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 
 interface Permission {
@@ -49,7 +50,7 @@ export const usePermissions = (roleId: string): UsePermissionsReturn => {
       setLoading(true)
       setError(null)
       
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/permissions/menu/${roleId}`)
+      const response = await fetch(`${backendBase}/api/permissions/menu/${roleId}`)
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)

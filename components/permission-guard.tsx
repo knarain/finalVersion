@@ -1,5 +1,6 @@
 'use client';
 
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -24,7 +25,7 @@ export default function PermissionGuard({ moduleId, children }: PermissionGuardP
         }
 
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/permissions/check-permission`,
+          `${backendBase}/api/permissions/check-permission`,
           {
             method: 'POST',
             headers: {

@@ -1,5 +1,6 @@
 "use client"
 
+import { backendBase } from "@/lib/backend-base"
 import { Details } from "./studio-dialog"
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -36,7 +37,7 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
   const loadCaptcha = async () => {
     try {
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/captcha`
+        `${backendBase}/api/admin/captcha`
       )
       if (res.data.results) {
         setCaptchaId(res.data.results.captcha_id)

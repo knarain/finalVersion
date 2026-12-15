@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Plus, Trash2, Edit2 } from 'lucide-react'
@@ -27,7 +28,7 @@ export default function UserRoles() {
   const fetchRoles = async () => {
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles`, {
+      const res = await axios.get(`${backendBase}/api/roles`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       setRoles(res.data.results || [])
@@ -45,7 +46,7 @@ export default function UserRoles() {
 
     try {
       const token = localStorage.getItem('adminToken')
-      await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles`, formData, {
+      await axios.post(`${backendBase}/api/roles`, formData, {
         headers: { Authorization: `Bearer ${token}` }
       })
 
@@ -63,7 +64,7 @@ export default function UserRoles() {
 
     try {
       const token = localStorage.getItem('adminToken')
-      await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles/${id}`, {
+      await axios.delete(`${backendBase}/api/roles/${id}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       setSuccess('Role deleted successfully')

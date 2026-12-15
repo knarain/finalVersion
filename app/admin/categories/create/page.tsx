@@ -1,4 +1,5 @@
 'use client'
+import { backendBase } from "@/lib/backend-base"
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
@@ -18,7 +19,7 @@ export default function CreateCategoryPage() {
 
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories`,
+        `${backendBase}/api/admin/categories`,
         { name, description },
         {
           headers: {

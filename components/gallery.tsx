@@ -1,5 +1,6 @@
 "use client"
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect, useCallback } from "react"
 import axios from "axios"
 import { useRouter } from "next/navigation"
@@ -70,7 +71,7 @@ export function Gallery() {
     const loadCategories = async () => {
       try {
         const res = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/categories`
+          `${backendBase}/api/categories`
         )
         
         if (res.data.results) {
@@ -82,7 +83,7 @@ export function Gallery() {
           for (const cat of cats) {
             try {
               const albumRes = await axios.get(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/albums/category/${cat.id}`,
+                `${backendBase}/api/albums/category/${cat.id}`,
                 {
                   params: { page: 1, page_size: 1 }
                 }
@@ -128,7 +129,7 @@ export function Gallery() {
       if (activeCategory === 0) {
         // Fetch all albums from all categories
         const res = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/categories`
+          `${backendBase}/api/categories`
         )
         
         if (res.data.results) {
@@ -140,7 +141,7 @@ export function Gallery() {
           for (const cat of allCats) {
             try {
               const albumRes = await axios.get(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/albums/category/${cat.id}`,
+                `${backendBase}/api/albums/category/${cat.id}`,
                 {
                   params: {
                     page: currentPage,
@@ -173,7 +174,7 @@ export function Gallery() {
       } else {
         // Fetch albums for specific category
         const res = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/albums/category/${activeCategory}`,
+          `${backendBase}/api/albums/category/${activeCategory}`,
           {
             params: {
               page: currentPage,
@@ -239,7 +240,7 @@ export function Gallery() {
       if (!selectedAlbum?.albumCode) return false
       try {
         const res = await axios.post(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/albums/code/${selectedAlbum.albumCode}/authenticate`,
+          `${backendBase}/api/albums/code/${selectedAlbum.albumCode}/authenticate`,
           { 
             email, 
             password,
@@ -335,7 +336,7 @@ export function Gallery() {
                 style={{ aspectRatio: "3/4" }}
               >
                 <img
-                  src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/${album.coverImage || "/placeholder.svg"}`}
+                  src={`${backendBase}/${album.coverImage || "/placeholder.svg"}`}
                   loading="lazy" decoding="async" alt={`${album.clientNames}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />

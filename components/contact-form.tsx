@@ -1,5 +1,6 @@
 "use client"
 
+import { backendBase } from "@/lib/backend-base"
 import { useState } from "react"
 import axios from "axios"
 import { Button } from "@/components/ui/button"
@@ -44,7 +45,7 @@ export function ContactForm() {
 
     try {
       const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/enquiries`,
+        `${backendBase}/api/enquiries`,
         formData,
         {
           headers: {
@@ -55,7 +56,7 @@ export function ContactForm() {
       )
 
       // Backend returns status code 201 for successful submission
-      if (res.status === 201 || res.data.message === 'Enquiry submitted successfully') {
+      if (res.status === 201 && res.data?.error_code === 201) {
         setSubmissionState({ isSubmitting: false, isSuccess: true, error: null })
         setFormData({ name: "", email: "", phone: "", eventType: "", eventDate: "", message: "" })
 

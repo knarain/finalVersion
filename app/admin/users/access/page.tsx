@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Save } from 'lucide-react'
@@ -41,7 +42,7 @@ export default function AccessPrivileges() {
   const fetchRoles = async () => {
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles`, {
+      const res = await axios.get(`${backendBase}/api/roles`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       setRoles(res.data.results || [])
@@ -65,7 +66,7 @@ export default function AccessPrivileges() {
 
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/permissions/role/${roleId}`, {
+      const res = await axios.get(`${backendBase}/api/permissions/role/${roleId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       setModules(res.data.results?.modules || [])
@@ -112,7 +113,7 @@ export default function AccessPrivileges() {
       }))
 
       await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/permissions/assign-bulk`,
+        `${backendBase}/api/permissions/assign-bulk`,
         { role_id: parseInt(selectedRoleId), assignments },
         { headers: { Authorization: `Bearer ${token}` } }
       )
@@ -123,7 +124,7 @@ export default function AccessPrivileges() {
       const roleId = localStorage.getItem('roleId')
       if (roleId === selectedRoleId) {
         const menuRes = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/permissions/menu/${roleId}`,
+          `${backendBase}/api/permissions/menu/${roleId}`,
           { headers: { Authorization: `Bearer ${token}` } }
         )
         localStorage.setItem('menu', JSON.stringify(menuRes.data.results || []))
