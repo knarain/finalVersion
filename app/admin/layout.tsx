@@ -4,12 +4,12 @@ import AdminHeader from '@/components/admin-header'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-screen bg-gray-900 text-white flex font-sans overflow-hidden">
+    <div className="workspace h-screen bg-gray-900 text-white flex font-sans overflow-hidden">
       {/* Sidebar */}
       <AdminSidebar />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+      <div className="min-w-0 flex-1 flex flex-col">
         {/* Header with Profile */}
         <AdminHeader />
 

@@ -181,10 +181,10 @@ export function ContactForm() {
               Event Type *
             </label>
             <Select value={formData.eventType} onValueChange={value => handleChange("eventType", value)}>
-              <SelectTrigger className="bg-gray-800 border-gray-700 text-white focus:border-amber-400 focus:ring-amber-400">
+              <SelectTrigger id="eventType" className="bg-gray-800 border-gray-700 text-white focus:border-amber-400 focus:ring-amber-400">
                 <SelectValue placeholder="Select event type" />
               </SelectTrigger>
-              <SelectContent className="bg-gray-800 border-gray-700">
+              <SelectContent className="studio-options">
                 <SelectItem value="wedding">Wedding</SelectItem>
                 <SelectItem value="engagement">Engagement</SelectItem>
                 <SelectItem value="portrait">Portrait Session</SelectItem>

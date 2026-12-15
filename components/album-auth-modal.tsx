@@ -1,5 +1,6 @@
 "use client"
 
+import { Details } from "./studio-dialog"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,8 @@ interface AlbumAuthModalProps {
 
 export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, albumCode }: AlbumAuthModalProps) {
   const [email, setEmail] = useState("")
+  const [visible, setVisible] = useState(false)
+  useEffect(()=>setVisible(false),[isOpen])
   const [password, setPassword] = useState("")
   const [captchaId, setCaptchaId] = useState("")
   const [captchaImage, setCaptchaImage] = useState("")
@@ -85,22 +88,7 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={handleClose} />
-
-      {/* Modal */}
-      <div className="relative bg-gray-900 border border-gray-800 rounded-lg p-8 w-full max-w-md mx-4 shadow-2xl">
-        {/* Close */}
-        <button
-          onClick={handleClose}
-          className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-        {/* Header */}
+    <Details label="Access Private Album" close={handleClose}>
         <div className="text-center mb-6">
           <div className="w-16 h-16 bg-amber-400/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -140,18 +128,19 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
             </Label>
             <Input
               id="password"
-              type="password"
+              type={visible ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               className="bg-gray-800 border-gray-700 text-white placeholder-gray-500 focus:border-amber-400 focus:ring-amber-400/20"
               placeholder="Enter your password"
             />
+            <button type="button" className="underline" onClick={()=>setVisible(!visible)}>{visible?"Hide":"Show"} password</button>
           </div>
 
           {/* CAPTCHA */}
           <div className="bg-gray-800 p-4 rounded-lg border border-gray-700">
-            <label className="block mb-2 text-sm font-light text-gray-300">CAPTCHA</label>
+            <label htmlFor="album-captcha" className="block mb-2 text-sm font-light text-gray-300">CAPTCHA</label>
             {captchaImage && (
               <img
                 src={captchaImage}
@@ -160,7 +149,7 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
               />
             )}
             <input
-              type="text"
+              id="album-captcha" type="text"
               value={captchaText}
               onChange={(e) => setCaptchaText(e.target.value.toUpperCase())}
               placeholder="Enter CAPTCHA text"
@@ -181,7 +170,7 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
           </div>
 
           {error && (
-            <div className="text-red-400 text-sm font-light bg-red-400/10 border border-red-400/20 rounded-md p-3">
+            <div role="alert" className="text-red-400 text-sm font-light bg-red-400/10 border border-red-400/20 rounded-md p-3">
               {error}
             </div>
           )}
@@ -215,7 +204,6 @@ export function AlbumAuthModal({ isOpen, onClose, onAuthenticate, albumName, alb
             Don't have access? Contact us for your album credentials.
           </p>
         </div>
-      </div>
-    </div>
+    </Details>
   )
 }

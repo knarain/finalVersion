@@ -149,9 +149,11 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black text-white p-6">
-      <div className="max-w-md w-full bg-gray-900 rounded-2xl shadow-xl p-8 border border-gray-800">
-        <h1 className="text-3xl font-extrabold mb-6 text-center">Admin Login</h1>
+    <div className="welcome">
+      <div className="sign-in">
+        <a href="/" className="brand">Rashmi<small>Photography</small></a>
+        <h1>Welcome <em>Back</em></h1>
+        <p className="mb-8">Your memories are waiting for you.</p>
 
         {error && <div className="bg-red-900 px-4 py-3 rounded mb-4 text-sm">{error}</div>}
 
@@ -159,8 +161,8 @@ export default function AdminLogin() {
           {!requires2FA ? (
             <>
               <div>
-                <label className="block mb-1 text-sm font-medium">Username</label>
-                <input
+                <label htmlFor="signin-0" className="block mb-1 text-sm font-medium">Username</label>
+                <input id="signin-0"
                   type="text"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
@@ -169,8 +171,8 @@ export default function AdminLogin() {
                 />
               </div>
               <div>
-                <label className="block mb-1 text-sm font-medium">Password</label>
-                <input
+                <label htmlFor="signin-1" className="block mb-1 text-sm font-medium">Password</label>
+                <input id="signin-1"
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -180,7 +182,7 @@ export default function AdminLogin() {
               </div>
 
               <div className="bg-gray-800 p-4 rounded-lg border border-gray-700">
-                <label className="block mb-2 text-sm font-medium">CAPTCHA</label>
+                <label htmlFor="signin-2" className="block mb-2 text-sm font-medium">CAPTCHA</label>
                 {captchaImage && (
                   <img 
                     src={captchaImage} 
@@ -188,7 +190,7 @@ export default function AdminLogin() {
                     className="w-full max-w-xs mx-auto mb-3 rounded bg-white p-1 border border-gray-600"
                   />
                 )}
-                <input
+                <input id="signin-2"
                   type="text"
                   value={captchaText}
                   onChange={e => setCaptchaText(e.target.value.toUpperCase())}
@@ -220,8 +222,8 @@ export default function AdminLogin() {
                 <p className="text-sm text-blue-200">Enter the 2FA code sent to your email</p>
               </div>
               <div>
-                <label className="block mb-1 text-sm font-medium">2FA Code</label>
-                <input
+                <label htmlFor="signin-3" className="block mb-1 text-sm font-medium">2FA Code</label>
+                <input id="signin-3"
                   type="text"
                   value={twoFactorCode}
                   onChange={e => setTwoFactorCode(e.target.value)}
