@@ -1,9 +1,8 @@
 import AlbumClient from './album-client'
-import { generateStaticParams } from './generateStaticParams'
+export { generateStaticParams } from './generateStaticParams'
 
-export { generateStaticParams }
+export const metadata = { title: 'Album Gallery | Rashmi Photography', robots: { index: false, follow: false } }
 
-export default async function Page({ params }: { params: Promise<{ albumCode: string }> }) {
-  const resolvedParams = await params
+export default function Page() {
   return <AlbumClient />
 }

@@ -42,7 +42,7 @@ export default function EnquiriesPage() {
       }
 
       const res = await axios.get(
-        `${backendBase}/api/enquiries`,
+        `${backendBase}/api/admin/enquiries`,
         {
           signal: request.signal,
           headers: {
