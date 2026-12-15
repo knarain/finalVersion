@@ -1,51 +1,21 @@
 'use client'
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import AdminSidebar from '@/components/admin-sidebar'
+import AdminHeader from '@/components/admin-header'
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter()
-
-  const handleLogout = () => {
-    // Clear admin info from localStorage
-    localStorage.removeItem('adminToken')
-    localStorage.removeItem('adminUsername')
-
-    // Redirect to login page
-    router.push('/login')
-  }
-
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col font-sans">
-      {/* Navbar */}
-      <nav className="bg-gray-800 p-4 flex items-center justify-between shadow-md">
-        <div className="flex gap-6">
-          {/* Dashboard */}
-          <Link href="/admin" className="hover:text-yellow-400 transition-colors">
-            Dashboard
-          </Link>
+    <div className="workspace h-screen bg-gray-900 text-white flex font-sans overflow-hidden">
+      {/* Sidebar */}
+      <AdminSidebar />
 
-          {/* Enquiries */}
-          <Link href="/admin/enquiries" className="hover:text-yellow-400 transition-colors">
-            Enquiries
-          </Link>
+      {/* Main Content */}
+      <div className="min-w-0 flex-1 flex flex-col">
+        {/* Header with Profile */}
+        <AdminHeader />
 
-          {/* Albums (Gallery Management) */}
-          <Link href="/admin/albums" className="hover:text-yellow-400 transition-colors">
-            Albums
-          </Link>
-        </div>
-
-        {/* Logout Button */}
-        <button
-          onClick={handleLogout}
-          className="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg font-semibold transition-colors"
-        >
-          Logout
-        </button>
-      </nav>
-
-      {/* Page Content */}
-      <main className="flex-1 p-6">{children}</main>
+        {/* Page Content */}
+        <main className="flex-1 p-6 overflow-y-auto">{children}</main>
+      </div>
     </div>
   )
 }

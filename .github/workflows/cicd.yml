@@ -4,28 +4,123 @@ on:
   push:
     branches:
       - develop
+      - main
   workflow_dispatch:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
 
-      # Install deps and build Next.js static export
+    concurrency:
+      group: hostinger-deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install and Build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://rashmiphotography.com/backend' || 'https://stg.rashmiphotography.com/backend' }}
         run: |
           npm install
           npm run build
 
-      # Deploy via FTP to Hostinger
-      - name: Upload to Hostinger
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.0
-        with:
-          server: ${{ secrets.HOSTINGER_HOST_FV }}
-          username: ${{ secrets.HOSTINGER_USER_FV }}
-          password: ${{ secrets.HOSTINGER_KEY_FV }}
-          protocol: ftp   # change to sftp if Hostinger supports it
-          port: 21
-          local-dir: ./out/
-          server-dir: /domains/rashmiphotography.com/public_html/staging/
+      - name: Validate build
+        run: |
+          test -d ./out/
+          test -f ./out/index.html
+          echo "Build validation successful"
+
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+        run: |
+          set -euo pipefail
+
+          : "${SSH_KEY:?Missing HOSTINGER_SSH_KEY}"
+          : "${SSH_HOST:?Missing HOSTINGER_SSH_HOST}"
+          : "${SSH_PORT:?Missing HOSTINGER_SSH_PORT}"
+          : "${SSH_USER:?Missing HOSTINGER_SSH_USER}"
+
+          install -m 700 -d ~/.ssh
+
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          echo '[147.93.17.35]:65002 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEzhRaQ7ysu0C76V+Up2MTc8iIyPuxSoQZT5tW9GHHRj' > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/known_hosts
+
+          ssh-keygen -F "[$SSH_HOST]:$SSH_PORT" \
+            -f ~/.ssh/known_hosts > /dev/null
+
+          echo "SSH configuration completed successfully"
+
+      - name: Test SSH connection
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+        run: |
+          set -euo pipefail
+
+          ssh -i ~/.ssh/deploy_key \
+            -p "$SSH_PORT" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 \
+            "$SSH_USER@$SSH_HOST" \
+            "echo 'SSH connection successful'"
+
+      - name: Deploy to Hostinger using rsync
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          DEPLOY_PATH: ${{ github.ref == 'refs/heads/main' && '/home/u698690732/domains/rashmiphotography.com/public_html/' || '/home/u698690732/domains/rashmiphotography.com/public_html/staging/' }}
+        run: |
+          set -euo pipefail
+
+          echo "Starting deployment to $GITHUB_REF_NAME"
+
+          rsync -rzci \
+            --stats \
+            --timeout=120 \
+            --exclude='/backend/' \
+            --exclude='/staging/' \
+            --exclude='.git/' \
+            --exclude='.env*' \
+            --exclude='.ftp-deploy*' \
+            --exclude='node_modules/' \
+            -e "ssh -i ~/.ssh/deploy_key \
+            -p $SSH_PORT \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3" \
+            ./out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH" \
+            | tail -n 15
+
+          echo "Deployment successful"
+
+      - name: Cleanup SSH
+        if: always()
+        run: |
+          rm -f ~/.ssh/deploy_key
+          rm -f ~/.ssh/known_hosts
+          echo "SSH cleanup completed"

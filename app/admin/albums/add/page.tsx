@@ -1,152 +1,218 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useRouter } from 'next/navigation';
 
 export default function AddAlbum() {
   const [clientNames, setClientNames] = useState('');
-  const [eventType, setEventType] = useState('');
-  const [date, setDate] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [eventDate, setEventDate] = useState('');
   const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverImagePreview, setCoverImagePreview] = useState('');
   const [isLocked, setIsLocked] = useState(false);
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+  const router = useRouter();
 
-  const eventTypes = [
-    { id: 'engagement', name: 'Engagement' },
-    { id: 'wedding', name: 'Wedding' },
-    { id: 'sreemantham', name: 'Sreemantham' },
-    { id: 'cradle ceremony', name: 'Cradle Ceremony' },
-    { id: 'pre-birthday', name: 'Pre-Birthday' },
-    { id: 'birthday', name: 'Birthday' },
-    { id: 'dothi ceremony', name: 'Dothi Ceremony' },
-    { id: 'house warming', name: 'House Warming' },
-    { id: 'photoshoot', name: 'Photoshoot' },
-    { id: 'anniversary', name: 'Anniversary' },
-    { id: 'pre-wedding', name: 'Pre-Wedding' },
-  ];
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
+  const loadCategories = async () => {
+    try {
+      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      if (!token) {
+        token = localStorage.getItem('adminToken') || ''
+      }
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        withCredentials: true,
+      });
+      if (res.data.results) {
+        setCategories(res.data.results);
+      }
+    } catch (err) {
+      console.error('Failed to load categories:', err);
+    }
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setCoverImage(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setCoverImagePreview(event.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage('');
+    setLoading(true);
 
-    if (!clientNames || !eventType || !coverImage) {
-      setMessage('Please fill all required fields, including cover image.');
+    if (!clientNames || !categoryId || !coverImage) {
+      setMessage('Please fill all required fields.');
+      setLoading(false);
       return;
     }
 
     try {
-      // Use FormData for image upload
-      const formData = new FormData();
-      formData.append('clientNames', clientNames);
-      formData.append('eventType', eventType);
-      formData.append('date', date);
-      formData.append('isLocked', isLocked ? '1' : '0');
-      formData.append('coverImage', coverImage);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64Image = reader.result as string;
 
-      const token = localStorage.getItem('adminToken');
-      const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
+          const payload = {
+            clientNames,
+            categoryId: parseInt(categoryId),
+            eventDate: eventDate || null,
+            isLocked: isLocked ? 1 : 0,
+            image: base64Image,
+          };
+
+          let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+          if (!token) {
+            token = localStorage.getItem('adminToken') || ''
+          }
+          const res = await axios.post(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
+            payload,
+            {
+              headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              withCredentials: true,
+            }
+          );
+
+          if (res.status === 201 || res.data.results?.id) {
+            setMessage('Album created successfully!');
+            setClientNames('');
+            setCategoryId('');
+            setEventDate('');
+            setCoverImage(null);
+            setCoverImagePreview('');
+            setIsLocked(false);
+            setTimeout(() => {
+              router.push('/admin/albums');
+            }, 1500);
+          } else {
+            setMessage(res.data.message || 'Failed to create album.');
+          }
+        } catch (err: any) {
+          console.error(err);
+          if (err.response?.status === 403) {
+            setMessage('You do not have permission');
+          } else {
+            const errorMsg = err.response?.data?.message || 'Server error. Try again.';
+            setMessage(errorMsg);
+          }
+        } finally {
+          setLoading(false);
         }
-      );
-
-      if (res.data.success) {
-        setMessage('Album added successfully!');
-        setClientNames('');
-        setEventType('');
-        setDate('');
-        setCoverImage(null);
-        setIsLocked(false);
-      } else {
-        setMessage(res.data.message || 'Failed to add album.');
-      }
-    } catch (err) {
+      };
+      reader.readAsDataURL(coverImage);
+    } catch (err: any) {
       console.error(err);
-      setMessage('Server error. Try again.');
+      setMessage('Failed to read file');
+      setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 p-6 bg-gray-900 rounded-xl shadow-lg text-white">
-      <h1 className="text-2xl font-bold mb-4">Add New Album</h1>
-      {message && <p className="mb-4 text-yellow-400">{message}</p>}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Client Name */}
+    <div className="max-w-2xl mx-auto p-6 bg-gray-900 rounded-xl shadow-lg text-white">
+      <h1 className="text-3xl font-bold mb-6">Create New Album</h1>
+      
+      {message && (
+        <p className={`mb-4 p-3 rounded ${message.includes('success') ? 'bg-green-900 text-green-200' : 'bg-red-900 text-red-200'}`}>
+          {message}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="block mb-1 text-gray-300">Client Names *</label>
+          <label className="block mb-2 text-gray-300 font-medium">Client Names *</label>
           <input
             type="text"
             value={clientNames}
             onChange={(e) => setClientNames(e.target.value)}
-            className="w-full p-2 rounded-lg bg-gray-800 border border-gray-700"
+            className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-yellow-500 focus:outline-none"
+            placeholder="Enter client names"
             required
           />
         </div>
 
-        {/* Event Type Dropdown */}
         <div>
-          <label className="block mb-1 text-gray-300">Event Type *</label>
+          <label className="block mb-2 text-gray-300 font-medium">Category *</label>
           <select
-            value={eventType}
-            onChange={(e) => setEventType(e.target.value)}
-            className="w-full p-2 rounded-lg bg-gray-800 border border-gray-700 text-white"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+            className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-yellow-500 focus:outline-none"
             required
           >
-            <option value="">Select Event Type</option>
-            {eventTypes.map((type) => (
-              <option key={type.id} value={type.name}>
-                {type.name}
+            <option value="">Select Category</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Date */}
         <div>
-          <label className="block mb-1 text-gray-300">Date</label>
+          <label className="block mb-2 text-gray-300 font-medium">Event Date</label>
           <input
             type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full p-2 rounded-lg bg-gray-800 border border-gray-700"
+            value={eventDate}
+            onChange={(e) => setEventDate(e.target.value)}
+            className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-yellow-500 focus:outline-none"
           />
         </div>
 
-        {/* Cover Image */}
         <div>
-          <label className="block mb-1 text-gray-300">Cover Image *</label>
+          <label className="block mb-2 text-gray-300 font-medium">Cover Image *</label>
           <input
             type="file"
             accept="image/*"
-            onChange={(e) => setCoverImage(e.target.files?.[0] ?? null)}
-            className="w-full text-gray-300"
+            onChange={handleImageChange}
+            className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 focus:border-yellow-500 focus:outline-none"
             required
           />
+          {coverImagePreview && (
+            <div className="mt-4">
+              <img
+                src={coverImagePreview}
+                alt="Preview"
+                className="w-full h-48 object-cover rounded-lg border border-gray-700"
+              />
+            </div>
+          )}
         </div>
 
-        {/* Lock Album */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 p-3 bg-gray-800 rounded-lg">
           <input
             type="checkbox"
+            id="isLocked"
             checked={isLocked}
             onChange={(e) => setIsLocked(e.target.checked)}
-            className="w-4 h-4"
+            className="w-5 h-5 cursor-pointer"
           />
-          <label className="text-gray-300">
+          <label htmlFor="isLocked" className="text-gray-300 cursor-pointer">
             Lock Album (requires authentication)
           </label>
         </div>
 
-        {/* Submit */}
         <button
           type="submit"
-          className="w-full bg-yellow-500 text-black font-bold py-2 rounded-xl hover:bg-yellow-600 transition"
+          disabled={loading}
+          className="w-full bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-3 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Add Album
+          {loading ? 'Creating Album...' : 'Create Album'}
         </button>
       </form>
     </div>
