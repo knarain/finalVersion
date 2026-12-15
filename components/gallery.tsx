@@ -264,7 +264,7 @@ export function Gallery() {
   }
 
   return (
-    <div className="albums">
+    <section className="albums" id="gallery" aria-label="Client Gallery">
       <div className="text-center">
         <h3>Client Gallery</h3>
       </div>
@@ -407,6 +407,6 @@ export function Gallery() {
         albumName={selectedAlbum?.clientNames || ""}
         albumCode={selectedAlbum?.albumCode}
       />
-    </div>
+    </section>
   )
 }
