@@ -366,6 +366,11 @@ export default function ListAlbums() {
                 </span>
               </div>
 
+              <button
+                onClick={() => router.push("/admin/albums/" + album.id + "/album-images/add")}
+                className="w-full min-h-12 bg-yellow-500 px-3 py-3 rounded my-3">
+                Upload Photos
+              </button>
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <button

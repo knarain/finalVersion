@@ -113,7 +113,7 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
           onClick={() => router.push(`/admin/albums/${albumId}/album-images/add`)}
           className="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg font-semibold transition-colors"
         >
-          + Add Images
+          Upload Photos
         </button>
       </div>
 
