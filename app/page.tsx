@@ -1,3 +1,5 @@
+import {business, site, serialize} from "@/lib/seo"
+import {SeoLinks} from "@/components/seo-links"
 import { Navigation } from "@/components/navigation"
 import { Gallery } from "@/components/gallery"
 import { PackagesGrid } from "@/components/packages-grid"
@@ -26,6 +28,12 @@ function ContactLinks() {
 
 export default function HomePage() {
   return <div className="studio">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html: serialize({
+      "@context": "https://schema.org", "@graph": [business, {
+        "@type": "WebSite", "@id": site + "/#website", url: site + "/",
+        name: "Rashmi Photography", inLanguage: "en-IN", publisher: {"@id": site + "/#business"}
+      }]
+    })}}/>
     <Navigation />
     <main>
       <Hero />
@@ -33,7 +41,8 @@ export default function HomePage() {
         <div className="pair"><Photo index={1}/><Photo index={2}/></div>
         <div><span className="eyebrow">Rashmi Photography</span>
           <h2>Every Frame<br/>Has a <em>Story.</em></h2>
-          <p>We believe the most beautiful photographs are the ones that make you feel something, long after the moment has passed.</p>
+          <p>Based in Hyderabad, Rashmi Photography captures weddings, engagements, pre-wedding celebrations and family milestones through candid photography, traditional photography and cinematic storytelling.</p>
+          <p>From intimate ceremonies to grand Telugu weddings, our team documents the people, emotions and traditions that make every celebration personal.</p>
           <a className="ink" href="/#about">Meet the artist</a>
         </div>
       </section>
@@ -64,6 +73,7 @@ export default function HomePage() {
         <p>Thoughtfully curated experiences for your most meaningful celebrations.</p>
         <PackagesGrid />
       </section>
+      <SeoLinks/>
       <section className="spread" id="contact">
         <div><span className="eyebrow">Enquiries</span>
           <h2>Let’s Create<br/>Something <em>Beautiful.</em></h2>
@@ -78,6 +88,7 @@ export default function HomePage() {
       <p>Capturing Happiness, one frame at a time.</p></div>
       <nav>{["Home","About","Gallery","Packages","Contact"].map(label =>
         <a key={label} href={"#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
+      <SeoLinks compact/>
       <ContactLinks/>
       <small>&copy; {new Date().getFullYear()} Rashmi Photography. All rights reserved.</small>
     </footer>
