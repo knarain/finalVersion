@@ -8,10 +8,26 @@ import { getMenuStructure, MenuModule } from '@/lib/permission-service'
 
 type MenuEntry = MenuModule & {module_info?: MenuModule}
 
+const aliases: Record<string,string> = {
+  "/admin/dashboard": "/admin",
+  "/admin/profile-settings": "/admin/settings",
+  "/admin/packages": "/admin/settings/packages",
+  "/admin/user-management": "/admin/users/list",
+  "/admin/albums/public": "/admin/public-albums",
+  "/admin/albums/private": "/admin/private-albums"
+}
+
+function menuUrl(url: string) {
+  const path = (url || "").split("#")[0].replace(/\/$/, "")
+  return aliases[path] || path
+}
+
 function menuItems(entries: MenuEntry[]): MenuModule[] {
   return entries.map(entry => {
     const item = entry.module_info ?? entry
-    return {...item, sub_module_info:entry.sub_module_info ?? item.sub_module_info ?? []}
+    const children = entry.sub_module_info ?? item.sub_module_info ?? []
+    return {...item, url: menuUrl(item.url), sub_module_info: children.map(child =>
+      ({...child, url: menuUrl(child.url)})).filter(child => child.url)}
   }).filter(item => item.url || item.sub_module_info.length)
 }
 

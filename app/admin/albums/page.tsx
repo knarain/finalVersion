@@ -2,7 +2,7 @@
 import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react'
 import axios from 'axios'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 interface Album {
   id: number
@@ -23,6 +23,9 @@ export default function ListAlbums() {
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null)
   const router = useRouter()
+  const path = usePathname()
+  const visibility = path.includes("/private-albums") ? "Private" : path.includes("/public-albums") ? "Public" : ""
+  const visible = visibility ? albums.filter(a => a.isLocked === (visibility === "Private")) : albums
 
   useEffect(() => {
     fetchAlbums()
@@ -172,7 +175,7 @@ export default function ListAlbums() {
     <div className="p-6 bg-gray-900 min-h-screen text-white">
       {/* Header with Button */}
       <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Albums</h1>
+        <h1 className="text-3xl font-bold">{visibility ? visibility + " Albums" : "Albums"}</h1>
         <button
           onClick={() => router.push('/admin/albums/add')}
           className="bg-yellow-500 hover:bg-yellow-600 text-black px-6 py-2 rounded-lg font-semibold transition-colors"
@@ -184,7 +187,7 @@ export default function ListAlbums() {
       {loading && <p className="text-yellow-500">Loading albums...</p>}
       {error && <p className="text-red-500 bg-red-900 p-3 rounded mb-4">{error}</p>}
 
-      {!loading && !error && albums.length === 0 && <p className="text-gray-400">No albums found.</p>}
+      {!loading && !error && visible.length === 0 && <p className="text-gray-400">No albums found on this page.</p>}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId !== null && (
@@ -220,7 +223,7 @@ export default function ListAlbums() {
       </nav>}
       {/* Album Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {albums.map((album) => (
+        {visible.map((album) => (
           <div
             key={album.id}
             className="bg-gray-800 rounded-lg hover:shadow-lg hover:shadow-yellow-500/20 transition-all duration-300 border border-gray-700 hover:border-yellow-500"
