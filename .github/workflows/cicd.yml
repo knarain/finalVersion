@@ -27,13 +27,14 @@ jobs:
 
       # Deploy via FTP to Hostinger
       - name: Upload to Hostinger
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.0
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.HOSTINGER_HOST_FV }}
           username: ${{ secrets.HOSTINGER_USER_FV }}
           password: ${{ secrets.HOSTINGER_KEY_FV }}
           protocol: ftp
           port: 21
+          log-level: ${{ github.ref == 'refs/heads/develop' && 'verbose' || 'standard' }}
           local-dir: ./out/
           server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
           # Start a fresh staging sync after the interrupted upload.
