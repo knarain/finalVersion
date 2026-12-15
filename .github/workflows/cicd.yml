@@ -36,7 +36,8 @@ jobs:
           port: 21
           local-dir: ./out/
           server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
-          state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-sync-state.json' }}
+          # Start a fresh staging sync after the interrupted upload.
+          state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-staging-state-v2.json' }}
           exclude: |
             **/.git*
             **/.git*/**
