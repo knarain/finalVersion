@@ -49,7 +49,7 @@ jobs:
           protocol: ftp
           port: 21
           timeout: 120000
-          log-level: verbose
+          log-level: minimal
           local-dir: ./out/
           server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
           state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-staging-state-v2.json' }}
