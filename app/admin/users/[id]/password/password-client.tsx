@@ -1,4 +1,2 @@
-'use client'
-export default function UserPasswordClient() {
-  return <div>Password management coming soon</div>
-}
+"use client"
+export { default } from "../../list/page"

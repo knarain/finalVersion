@@ -21,10 +21,7 @@ export default function AddAlbum() {
 
   const loadCategories = async () => {
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         withCredentials: true,
@@ -74,10 +71,7 @@ export default function AddAlbum() {
             image: base64Image,
           };
 
-          let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-          if (!token) {
-            token = localStorage.getItem('adminToken') || ''
-          }
+          const token = localStorage.getItem('adminToken')
           const res = await axios.post(
             `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
             payload,

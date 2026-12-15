@@ -40,7 +40,7 @@ export function AlbumCredentialsManager({ albumId }: Props) {
   })
 
   const getToken = () => {
-    return document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+    return localStorage.getItem('adminToken')
   }
 
   useEffect(() => {

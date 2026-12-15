@@ -1,0 +1,128 @@
+/* Admin theme is scoped to preserve the public portfolio. */
+.workspace,.admin-wait{
+  --line:#e4e7ec;
+  --accent:#a68a5b;
+  --text:#20242b;
+  --sub:#5c6574;
+  color-scheme:light;
+  background:#f7f8fa;
+  color:var(--text);
+  font:400 15px/1.55 Manrope,Arial,sans-serif;
+  display:flex;
+  height:100dvh;
+}
+.admin-wait{align-items:center;justify-content:center;gap:18px}
+.admin-wait span{padding:24px;border-radius:12px;background:#fff;animation:pulse 1.5s infinite}
+.admin-wait button{margin:12px;padding:10px;background:#171a21;color:white;border-radius:6px}
+.workspace button,.admin-wait button{cursor:pointer;transition:background .18s,color .18s}
+.workspace :disabled{cursor:default;opacity:.55}
+.workspace :focus-visible{outline:2px solid #876936;outline-offset:3px}
+.workspace>aside{width:252px;flex:none;background:#171a21;color:#fff;overflow:auto;height:100%;z-index:45}
+.workspace.collapsed>aside{display:none}
+.studio-name{display:flex;gap:12px;align-items:center;padding:22px 16px;font-weight:600;border-bottom:1px solid #ffffff20}
+.workspace>aside nav{padding:20px 12px}
+.workspace>aside nav :is(a,button){display:flex;align-items:center;gap:10px;padding:12px;border-radius:8px;color:#c3c9d4;text-align:left}
+.workspace>aside nav :is(a,button):hover{background:#292e38;color:white}
+.workspace>aside nav :is(.bg-blue-600,.bg-blue-500){background:#38332d;color:#f6d7a5;box-shadow:inset 3px 0 var(--accent)}
+.admin-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.admin-body>header{background:white;display:flex;align-items:center;gap:20px;padding:12px 3vw;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:35}
+.admin-body>header nav{margin-right:auto;color:var(--sub);font-size:14px}
+.admin-body>header nav strong{color:var(--text);margin-left:6px}
+.admin-body>header nav a{margin-right:6px}
+.admin-body>header>button{padding:8px}
+.admin-body>header [aria-label="Account menu"]{padding:6px;color:var(--text)}
+.admin-body>header [aria-label="Account menu"] div{background:#796039;color:white}
+.admin-body>header .absolute{background:white;border-color:var(--line);box-shadow:0 10px 28px #19212b16}
+.admin-body>header .absolute :is(p,button){color:var(--text);overflow-wrap:anywhere}
+.admin-body>header button:hover{background:#f7f8fa}
+.workspace main{overflow:auto;padding:clamp(16px,3vw,50px);flex:1;scrollbar-gutter:stable}
+.workspace main>div{max-width:1500px;margin:auto;min-height:0;padding:0}
+.workspace main :is(h1,h2,h3){font:600 1.15rem/1.35 Manrope,Arial,sans-serif;letter-spacing:-.025em;color:var(--text)}
+.workspace main :is(h1,h2.text-2xl){font-size:clamp(1.55rem,2vw,2rem)}
+.workspace main :is(.bg-gray-900,.bg-black:not(.fixed)){background:#f7f8fa}
+.workspace main :is(.bg-gray-800,.bg-gray-700,.bg-gray-600:not(button)){background:white;border-color:var(--line);color:var(--text)}
+.workspace main :is(.bg-gray-800,.bg-gray-700).rounded-lg{border:1px solid var(--line);border-radius:12px}
+.workspace main :is(.text-gray-100,.text-gray-200,.text-white):not(button,a,svg,span[class*="bg-"]){color:var(--text)}
+.workspace main :is(.text-gray-300,.text-gray-400,.text-gray-500){color:var(--sub)}
+.workspace main :is(.text-yellow-400,.text-orange-400,.text-amber-400,.text-blue-400,.text-purple-400){color:#795b2a}
+.workspace main :is(.text-red-400,.text-red-500){color:#aa3024}
+.workspace main .text-green-400{color:#136046}
+.workspace main :is(.border-gray-700,.border-gray-600,.border-gray-800){border-color:var(--line)}
+.workspace main :is(.bg-blue-600,.bg-blue-500,.bg-amber-400,.bg-green-600){background:#262d38;color:white}
+.workspace main :is(button,a):is(.bg-blue-600,.bg-blue-500,.bg-amber-400,.bg-green-600):hover{background:#775b2e}
+.workspace main :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  max-width:100%;min-width:0;background:white;color:var(--text);border:1px solid #d4dae3;border-radius:8px;padding:10px 12px;height:auto
+}
+.workspace main :is(input,textarea)::placeholder{color:#687180}
+.workspace main :is(input,select,textarea):focus{border-color:var(--accent);box-shadow:0 0 0 3px #a68a5b22;outline:0}
+.workspace main .fixed.inset-0{background:#171a2180;padding:16px;overflow:auto}
+.workspace main .fixed.inset-0>div{max-height:90dvh;overflow:auto}
+.workspace main :has(>table){overflow-x:auto;background:white;border-radius:10px;border:1px solid var(--line)}
+.workspace main table{min-width:100%;border-collapse:collapse;font-size:14px}
+.workspace main table :is(th,td){padding:14px 16px;border-bottom:1px solid var(--line);text-align:left}
+.workspace main table th{background:#f0f2f6;color:#424b59;font-weight:600;white-space:nowrap}
+.workspace main table tbody tr:hover{background:#f9f7f3}
+.workspace main table tbody:empty:after{display:block;content:"No records";padding:18px;white-space:nowrap}
+.settings-view>p,.account-panel p{color:var(--sub);margin-top:6px}
+.settings-layout{display:grid;grid-template-columns:260px minmax(0,760px);align-items:start;gap:32px;margin-top:32px}
+.settings-layout nav{display:grid;gap:6px}
+.settings-layout nav button{display:flex;gap:10px;align-items:center;padding:14px 12px;border-radius:8px;text-align:left;font-size:14px;font-weight:500;color:var(--sub)}
+.settings-layout nav button:is([aria-current],:hover){background:#eee8df;color:#70542b}
+.account-panel,.account-panel dialog{padding:clamp(20px,3vw,36px);border:1px solid var(--line);border-radius:14px;background:white;color:var(--text);animation:rise .35s ease}
+.account-panel dialog{width:min(92vw,440px);margin:auto}
+.account-panel>h2{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.account-panel>h3{margin-top:28px}
+.identity,.account-actions,.account-panel [role=alert],.account-toast{display:flex;align-items:center;gap:14px}
+.identity{margin:24px 0}
+.identity strong{border-radius:50%;background:#eee8df;color:#70542b;font-size:24px;width:60px;line-height:60px;text-align:center;flex:none}
+.identity h3{overflow-wrap:anywhere}
+.identity p,.account-panel form>p{font-size:13px}
+.account-panel label{display:grid;gap:8px;font-size:14px;font-weight:600;margin-bottom:20px}
+.account-panel input{width:100%;font-weight:400;min-height:46px}
+.workspace .account-panel input[readonly]{background:#f7f8fa;color:var(--sub)}
+.mail-field{position:relative}
+.mail-field svg{position:absolute;left:14px;top:14px;color:#687180}
+.workspace .account-panel .mail-field input{padding-left:42px}
+.account-actions{justify-content:flex-end;border-top:1px solid var(--line);margin-top:28px;padding-top:22px;flex-wrap:wrap}
+.account-panel button{font-size:14px;font-weight:600;padding:11px 18px;border:1px solid var(--line);border-radius:8px}
+.account-panel>button{margin-top:16px}
+.account-panel button:hover{background:#f7f8fa}
+.account-panel button.primary{background:#171a21;color:white}
+.account-panel button.primary:enabled:hover{background:#795d31}
+.account-panel [role=alert]{color:#a42d28;padding:12px;background:#fff2ef}
+.account-toast{background:#edf8f3;color:#16573b;animation:rise .3s ease}
+@media(max-width:1100px){
+  .settings-layout{grid-template-columns:1fr;gap:20px}
+  .settings-layout nav{display:flex;flex-wrap:wrap}
+}
+@media(max-width:900px){
+  .workspace>aside{display:none}
+  .workspace.drawer>aside{display:block;position:fixed;inset:0 auto 0 0;max-width:84vw}
+  .scrim{position:fixed;inset:0;z-index:40;background:#171a2180}
+  .workspace main{scrollbar-gutter:auto}
+  .workspace main .flex.justify-between{flex-wrap:wrap;gap:10px}
+  .workspace main .grid-cols-3:not([class*="md:"]){grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .admin-body>header{gap:8px}
+  .admin-body>header [aria-label="Account menu"] span{display:none}
+  .settings-layout{margin-top:18px}
+  .settings-layout nav button{padding:10px;font-size:13px}
+  .account-panel button{padding:10px 12px}
+  .account-actions{gap:6px}
+  .workspace main input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.workspace *{animation:none!important;transition:none!important}}
+
+.workspace main :is(button,a).bg-yellow-500{background:#795d31;color:white}
+.workspace main :is(button,a).bg-yellow-500:hover{background:#171a21}
+.workspace main .bg-gray-700.text-white:is(button,a){background:#424b59;color:white}
+.workspace main .bg-gray-800 button.text-white:not([class*="bg-"]){color:var(--text)}
+.workspace main .bg-gray-800 .bg-gray-700:not(button){background:#f7f8fa}
+.workspace main .bg-gray-800 :is(.text-gray-600,.text-gray-700){color:var(--sub)}
+.workspace main .bg-gray-800 .relative:has(>img) button{color:white}
+.workspace main .account-actions{margin-bottom:20px}
+.workspace main .account-panel .account-actions{margin-bottom:0}
+.workspace main :is(.bg-white,.bg-gray-800) table a{display:inline-block}
+.workspace main :is(.bg-gray-800,.bg-white) .text-gray-900{color:var(--text)}
+.workspace main button[disabled]{opacity:.5}

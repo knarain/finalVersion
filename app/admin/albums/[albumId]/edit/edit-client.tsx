@@ -64,7 +64,7 @@ export default function EditAlbumClient() {
           setClientNames(albumData.client_names || '')
           setEventDate(albumData.event_date || '')
           setCategoryId(albumData.category_id?.toString() || '')
-          setIsLocked(albumData.is_locked || false)
+          setIsLocked(Boolean(Number(albumData.is_locked)))
           
           // Set cover image preview
           if (albumData.cover_image) {
