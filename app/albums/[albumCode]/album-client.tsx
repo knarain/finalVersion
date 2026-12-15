@@ -1,5 +1,6 @@
 'use client'
 
+import { albumUpdateEvent } from "@/lib/album-updates"
 import { albumSessions } from "@/lib/album-sessions"
 import { backendBase } from "@/lib/backend-base"
 import { useCallback, useEffect, useState, useRef } from 'react'
@@ -10,6 +11,7 @@ import axios from 'axios'
 
 interface Image {
   id: number
+  albumId?: number
   fileName: string
   fileUrl: string
   caption?: string
@@ -53,56 +55,160 @@ export default function AlbumClient() {
   const [images, setImages] = useState<Image[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshWarning, setRefreshWarning] = useState(false)
+  const refresh = useRef<() => void>(() => {})
+  const activeImage = images.find(image => image.id === active)
+  const activeIndex = images.findIndex(image => image.id === active)
 
   useEffect(() => {
     if (!code) return
     const controller = new AbortController()
-    
-    const loadImages = async () => {
+    let stopped = false, inFlight = false, queued = false, initialized = false, denied = false
+    let previousLastPage = 1, newestId = 0
+    let baseIds = new Set<number>()
+    let albumId: number | undefined
+    let debounce: ReturnType<typeof setTimeout> | undefined
+
+    setLoading(true)
+    setError(null)
+    setImages([])
+    setActive(null)
+    setRefreshWarning(false)
+
+    async function getPage(number: number) {
+      const token = albumSessions().get(code)?.token
+      const {data} = await axios.get(backendBase + "/api/albums/code/" + code + "/images", {
+        signal: controller.signal, timeout: 15000,
+        headers: token ? {Authorization: "Bearer " + token} : {},
+        // Only this live list bypasses caches. Image URLs remain unchanged.
+        params: {page:number, page_size:12, _refresh:Date.now()}
+      })
+      const result = data?.results
+      const rows: Image[] = Array.isArray(result) ? result : result?.images
+      if (!Array.isArray(rows) || rows.some(image => !Number.isSafeInteger(Number(image.id)) || Number(image.id)<=0 || !image.fileUrl)) throw new Error("Invalid album response")
+      const lastPage = Math.max(1, Number(result.pagination?.total_pages ?? result.pagination?.totalPages) || 1)
+      if (!Number.isFinite(lastPage)) throw new Error("Invalid album pagination")
+      return {rows, lastPage}
+    }
+    function schedule() {
+      if (stopped || denied || document.visibilityState !== "visible") return
+      clearTimeout(debounce)
+      debounce = setTimeout(() => { void load() }, 100)
+    }
+    async function load() {
+      if (stopped || denied) return
+      if (inFlight) { queued = true; return }
+      inFlight = true
       try {
-        setLoading(true)
-        setActive(null)
-        setImages([])
+        if (!initialized) setLoading(true)
+        const current = await getPage(page)
+        const refreshed = [...current.rows]
+        // Establish the latest existing ID without showing old tail photos on this page.
+        const firstTail = initialized ? Math.min(previousLastPage, current.lastPage) : current.lastPage
+        for (let tail=firstTail; tail<=current.lastPage; tail++) {
+          if (tail !== page) refreshed.push(...(await getPage(tail)).rows)
+        }
+        if (stopped) return
+        const unique = new Map<number,Image>()
+        for (const image of refreshed) unique.set(Number(image.id), {...image,id:Number(image.id)})
+        const freshBase = current.rows.map(image => ({...image,id:Number(image.id)}))
+        const currentIds = new Set(freshBase.map(image => image.id))
+        const oldBase = baseIds
+        const priorNewest = newestId
+        albumId = refreshed.find(image => image.albumId != null)?.albumId ?? albumId
+
+        if (!initialized) {
+          setImages([...new Map(freshBase.map(image => [image.id,image])).values()])
+        } else {
+          setImages(previous => {
+            const visible = previous
+              .filter(image => !oldBase.has(image.id) || currentIds.has(image.id))
+              .map(image => unique.get(image.id) || image)
+            const known = new Set(visible.map(image => image.id))
+            for (const image of [...freshBase,...unique.values()].filter(image => currentIds.has(image.id) || image.id > priorNewest)) {
+              if (!known.has(image.id)) { visible.push(image); known.add(image.id) }
+            }
+            // The backend repeats the album-wide download flag on every image.
+            const flag = refreshed[0]?.isDownload
+            if (typeof flag === "boolean" && refreshed.every(image => image.isDownload === flag)) {
+              return visible.map(image => ({...image,isDownload:flag}))
+            }
+            return visible
+          })
+        }
+        baseIds = currentIds
+        newestId = [...unique.keys()].reduce((latest,id) => Math.max(latest,id),newestId)
+        previousLastPage = current.lastPage
+        initialized = true
+        setPages(current.lastPage)
+        setLocked(false)
         setError(null)
-
-        const token = albumSessions().get(code)?.token
-        const headers: any = {
-          'Content-Type': 'application/json',
-        }
-
-        if (token) {
-          headers['Authorization'] = `Bearer ${token}`
-        }
-
-        const res = await axios.get(
-          `${backendBase}/api/albums/code/${code}/images`,
-          { headers, signal: controller.signal, params: { page, page_size: 12 } }
-        )
-
-        const result = res.data.results
-        const rows = Array.isArray(result) ? result : result?.images
-        if (!Array.isArray(rows)) throw new Error("Invalid album response")
-        setImages(rows)
-        setPages(Number(result.pagination?.total_pages ?? result.pagination?.totalPages) || 1)
+        setRefreshWarning(false)
       } catch (err: any) {
-        if (controller.signal.aborted) return
-        const needsLogin = err.response?.status === 401
-        setLocked(needsLogin)
-        setError(needsLogin ? "Sign in to access this album." :
-          err.response?.data?.message || "Failed to load album images.")
+        if (stopped || controller.signal.aborted) return
+        const status = err.response?.status
+        if (status === 401 || status === 403 || status === 404) {
+          denied = true
+          setImages([])
+          setActive(null)
+          setLocked(status === 401)
+          setError(status === 401 ? "Sign in to access this album." :
+            status === 403 ? "You no longer have access to this album." : "Album not found.")
+        } else if (initialized) {
+          setRefreshWarning(true)
+        } else {
+          setError("Unable to load photographs. Check your connection and retry.")
+        }
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        inFlight = false
+        if (!stopped) setLoading(false)
+        if (queued) { queued = false; schedule() }
       }
     }
-
-    loadImages()
-    return () => controller.abort()
+    function onNotification(event: Event) {
+      const id = (event as CustomEvent<{albumId?: string}>).detail?.albumId
+      if (albumId == null || !id || String(albumId) === String(id)) schedule()
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key !== albumUpdateEvent || !event.newValue) return
+      try {
+        const update = JSON.parse(event.newValue)
+        if (albumId == null || String(albumId) === String(update.albumId)) schedule()
+      } catch {}
+    }
+    refresh.current = schedule
+    void load()
+    const interval = setInterval(schedule, 15000)
+    window.addEventListener("focus", schedule)
+    window.addEventListener("online", schedule)
+    window.addEventListener(albumUpdateEvent, onNotification)
+    window.addEventListener("storage", onStorage)
+    document.addEventListener("visibilitychange", schedule)
+    return () => {
+      stopped = true
+      controller.abort()
+      clearInterval(interval)
+      clearTimeout(debounce)
+      window.removeEventListener("focus", schedule)
+      window.removeEventListener("online", schedule)
+      window.removeEventListener(albumUpdateEvent, onNotification)
+      window.removeEventListener("storage", onStorage)
+      document.removeEventListener("visibilitychange", schedule)
+    }
   }, [code, page, revision])
+
+  useEffect(() => {
+    if (active !== null && !images.some(image => image.id === active)) setActive(null)
+  }, [images, active])
 
   const touch = useRef(0)
   const step = useCallback((delta:number) => {
-    setActive(i => i === null ? null : (i + delta + images.length) % images.length)
-  }, [images.length])
+    setActive(id => {
+      if (id === null || !images.length) return null
+      const index = images.findIndex(image => image.id === id)
+      return images[(index + delta + images.length) % images.length].id
+    })
+  }, [images])
 
   useEffect(() => {
     if (active === null) return
@@ -136,6 +242,7 @@ export default function AlbumClient() {
           {error === "Sign in to access this album." &&
             <button onClick={() => setLocked(true)}>Sign in</button>}
           <p className="text-gray-400 mb-6">{error}</p>
+          {!locked && error.startsWith("Unable to load photographs.") && <button className="mr-5" onClick={() => refresh.current()}>Retry</button>}
           <a
             href="/"
             className="inline-block bg-amber-400 text-black px-6 py-2 rounded-lg font-semibold hover:bg-amber-500 transition-colors"
@@ -163,7 +270,7 @@ export default function AlbumClient() {
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {images.map((image, index) => (
-            <button onClick={()=>setActive(index)}
+            <button onClick={()=>setActive(image.id)}
               key={image.id}
               className="aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer group hover:shadow-lg hover:shadow-amber-400/20 transition-all duration-300 relative"
             >
@@ -175,24 +282,27 @@ export default function AlbumClient() {
             </button>
           ))}
         </div>
-        {active!==null && images[active] && <Details full label="Album viewer" close={()=>setActive(null)}>
+        {activeImage && <Details full label="Album viewer" close={()=>setActive(null)}>
           <div className="lightbox"
             onTouchStart={event=>{touch.current=event.touches[0].clientX}}
             onTouchEnd={event=>{
               const delta=event.changedTouches[0].clientX-touch.current
               if(Math.abs(delta)>60) step(delta<0?1:-1)
             }}>
-            <img key={active} src={mediaUrl(images[active].fileUrl)}
-              alt={images[active].caption || `Image ${active+1}`}/>
+            <img key={active} src={mediaUrl(activeImage.fileUrl)}
+              alt={activeImage.caption || `Image ${activeIndex+1}`}/>
             <button aria-label="Previous image" onClick={()=>step(-1)}><ChevronLeft/></button>
-            <span aria-live="polite">{active+1} / {images.length}</span>
+            <span aria-live="polite">{activeIndex+1} / {images.length}</span>
             <button aria-label="Next image" onClick={()=>step(1)}><ChevronRight/></button>
-            {images[active].isDownload === true && ["normal", "hd"].map(quality =>
-              <a key={quality} download href={backendBase + "/api/images/download/" + images[active].id + "/" + quality}>
+            {activeImage.isDownload === true && ["normal", "hd"].map(quality =>
+              <a key={quality} download href={backendBase + "/api/images/download/" + activeImage.id + "/" + quality}>
                 Download {quality.toUpperCase()}
               </a>)}
           </div>
         </Details>}
+        {refreshWarning && <p role="status" className="text-center text-gray-400 text-sm mt-5">
+          Refresh delayed. Your displayed photographs have been kept. <button onClick={() => refresh.current()}>Retry refresh</button>
+        </p>}
         <div className="text-center mt-8 text-gray-400 text-sm">
           {pages > 1 ? <nav aria-label="Album pages" className="flex justify-center gap-6">
             <button disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
