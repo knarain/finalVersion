@@ -4,10 +4,15 @@ on:
   push:
     branches:
       - develop
+      - main
   workflow_dispatch:
 
 jobs:
   build-and-deploy:
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    concurrency:
+      group: hostinger-deploy-${{ github.ref_name }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
@@ -28,4 +33,10 @@ jobs:
           protocol: ftp   # change to sftp if Hostinger supports it
           port: 21
           local-dir: ./out/
-          server-dir: /domains/rashmiphotography.com/public_html/staging/
+          server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
+          state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-sync-state.json' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            staging/**
