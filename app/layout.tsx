@@ -5,6 +5,16 @@ import { GeistMono } from "geist/font/mono"
 import "./globals.css"
 
 export const metadata: Metadata = {
+  manifest: "/manifest-rashmi-v2.json",
+  icons: {
+    icon: [
+      { url: "/favicon-rashmi-v2.ico", sizes: "16x16 32x32 48x48 64x64", type: "image/x-icon" },
+      { url: "/favicon-16x16-rashmi-v2.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32-rashmi-v2.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-rashmi-v2.svg", type: "image/svg+xml" }
+    ],
+    apple: [{ url: "/apple-touch-icon-rashmi-v2.png", sizes: "180x180", type: "image/png" }]
+  },
   metadataBase: new URL(
     process.env.NODE_ENV === "production"
       ? "https://rashmiphotography.com"
@@ -66,11 +76,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#f59e0b" />
+        <meta name="theme-color" content="#191917" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </head>
       <body className={`font-Morgan ${GeistSans.variable} ${GeistMono.variable} dark antialiased`}>{children}</body>
