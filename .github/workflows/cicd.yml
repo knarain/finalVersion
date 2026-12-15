@@ -34,29 +34,48 @@ jobs:
           npm install
           npm run build
 
-      - name: Validate build output
+      - name: Validate build
         run: |
           test -d ./out/
           test -f ./out/index.html
-          du -sh ./out/
 
-      - name: Upload to Hostinger
-        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
-        with:
-          server: ${{ secrets.HOSTINGER_HOST_FV }}
-          username: ${{ secrets.HOSTINGER_USER_FV }}
-          password: ${{ secrets.HOSTINGER_KEY_FV }}
-          protocol: ftp
-          port: 21
-          timeout: 120000
-          log-level: minimal
-          local-dir: ./out/
-          server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
-          state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-sync-state.json' }}
-          dangerous-clean-slate: false
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            staging/**
-            backend/**
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy to Hostinger using rsync
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          DEPLOY_PATH: ${{ github.ref == 'refs/heads/main' && '/home/u698690732/domains/rashmiphotography.com/public_html/' || '/home/u698690732/domains/rashmiphotography.com/public_html/staging/' }}
+        run: |
+          rsync -rzci \
+            --stats \
+            --timeout=120 \
+            --exclude='/backend/' \
+            --exclude='/staging/' \
+            --exclude='.git/' \
+            --exclude='.env*' \
+            --exclude='.ftp-deploy*' \
+            --exclude='node_modules/' \
+            -e "ssh -i ~/.ssh/deploy_key \
+            -p $SSH_PORT \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=3" \
+            ./out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH" \
+            | tail -n 15
+
+      - name: Cleanup SSH
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
