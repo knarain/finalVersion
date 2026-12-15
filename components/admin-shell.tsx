@@ -101,6 +101,8 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
         if (!live || adminToken() !== token) return
         const account = parseProfile(response.data)
         localStorage.setItem("adminToken", token!)
+        localStorage.removeItem("auth_token")
+        localStorage.removeItem("loginData")
         localStorage.setItem("adminUsername", account.username)
         update(account)
       } catch (error) {

@@ -1,9 +1,10 @@
 "use client"
 
+import { albumSessions } from "@/lib/album-sessions"
 import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect, useCallback } from "react"
 import axios from "axios"
-import { useRouter } from "next/navigation"
+
 import { Button } from "@/components/ui/button"
 import { AlbumAuthModal } from "./album-auth-modal"
 
@@ -29,7 +30,7 @@ interface StoredToken {
 }
 
 export function Gallery() {
-  const router = useRouter()
+
   const [categories, setCategories] = useState<Category[]>([])
   const [activeCategory, setActiveCategory] = useState<number | null>(null)
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false)
@@ -41,30 +42,9 @@ export function Gallery() {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
 
-  // Load tokens from localStorage on mount
   useEffect(() => {
-    const stored = localStorage.getItem("authenticatedAlbums")
-    if (stored) {
-      try {
-        const parsed: [string, StoredToken][] = JSON.parse(stored)
-        const filtered: [string, StoredToken][] = parsed.filter(([_, data]) => {
-          return new Date(data.expiresAt).getTime() > Date.now()
-        })
-        setAuthenticatedAlbums(new Map(filtered))
-      } catch {
-        localStorage.removeItem("authenticatedAlbums")
-      }
-    }
+    setAuthenticatedAlbums(albumSessions())
   }, [])
-
-  // Save tokens to localStorage on every authenticatedAlbums change
-  useEffect(() => {
-    // Remove expired tokens before saving
-    const validEntries = Array.from(authenticatedAlbums.entries()).filter(
-      ([_, data]) => new Date(data.expiresAt).getTime() > Date.now()
-    )
-    localStorage.setItem("authenticatedAlbums", JSON.stringify(validEntries))
-  }, [authenticatedAlbums])
 
   // Load categories on mount
   useEffect(() => {
@@ -161,7 +141,7 @@ export function Gallery() {
                   isLocked: a.isLocked,
                 }))
                 allAlbums.push(...mappedAlbums)
-                maxPages = Math.max(maxPages, albumRes.data.results.pagination?.totalPages || 1)
+                maxPages = Math.max(maxPages, albumRes.data.results.pagination?.totalPages || albumRes.data.results.pagination?.total_pages || 1)
               }
             } catch (err) {
               console.error(`Failed to fetch albums for category ${cat.id}:`, err)
@@ -195,7 +175,7 @@ export function Gallery() {
             isLocked: a.isLocked,
           }))
           
-          totalPagesData = result.pagination?.totalPages || 1
+          totalPagesData = result.pagination?.totalPages || result.pagination?.total_pages || 1
         }
       }
       
@@ -229,9 +209,9 @@ export function Gallery() {
       }
 
       // Navigate to album page with code
-      router.push(`/albums/${album.albumCode}`)
+      window.location.assign(`/albums/${album.albumCode}`)
     },
-    [authenticatedAlbums, router]
+    [authenticatedAlbums]
   )
 
   // Called after successful login in modal
@@ -254,15 +234,14 @@ export function Gallery() {
             token: res.data.results.token,
             expiresAt: res.data.results.expiresAt
           }
-          setAuthenticatedAlbums((prev) => {
-            const updated = new Map(prev)
-            updated.set(selectedAlbum.albumCode!, newToken)
-            return updated
-          })
+          const updated = albumSessions()
+          updated.set(selectedAlbum.albumCode, newToken)
+          localStorage.setItem("authenticatedAlbums", JSON.stringify([...updated]))
+          setAuthenticatedAlbums(updated)
 
           // Navigate to album page
           setIsAuthModalOpen(false)
-          router.push(`/albums/${selectedAlbum.albumCode}`)
+          window.location.assign(`/albums/${selectedAlbum.albumCode}`)
           return true
         }
         return false
@@ -271,7 +250,7 @@ export function Gallery() {
         return false
       }
     },
-    [selectedAlbum, router]
+    [selectedAlbum]
   )
 
   const handlePageChange = (page: number) => {
@@ -336,7 +315,9 @@ export function Gallery() {
                 style={{ aspectRatio: "3/4" }}
               >
                 <img
-                  src={`${backendBase}/${album.coverImage || "/placeholder.svg"}`}
+                  src={!album.coverImage ? "/placeholder.svg" :
+                    /^(https?:\/\/|\/backend\/)/i.test(album.coverImage) ? album.coverImage :
+                    backendBase + "/" + album.coverImage.replace(/^\/+/, "")}
                   loading="lazy" decoding="async" alt={`${album.clientNames}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
