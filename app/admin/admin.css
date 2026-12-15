@@ -126,3 +126,29 @@
 .workspace main :is(.bg-white,.bg-gray-800) table a{display:inline-block}
 .workspace main :is(.bg-gray-800,.bg-white) .text-gray-900{color:var(--text)}
 .workspace main button[disabled]{opacity:.5}
+
+/* Portaled album menu deliberately owns its colours outside .workspace. */
+.album-actions-menu {
+  z-index:60;width:216px;max-width:calc(100vw - 24px);
+  max-height:var(--radix-dropdown-menu-content-available-height);
+  overflow-y:auto;background:#fff;color:#20242b;border:1px solid #d4dae3;
+  border-radius:8px;padding:5px;box-shadow:0 8px 24px #19212b24;
+  font:500 14px/1.4 Manrope,Arial,sans-serif;color-scheme:light;
+}
+.album-actions-menu .album-action-item {
+  min-height:44px;padding:10px 12px;background:#fff;color:#20242b;
+  cursor:pointer;user-select:none;border-radius:4px;outline:none;
+}
+.album-actions-menu .album-action-item svg {color:inherit}
+.album-actions-menu .album-action-item:is(:hover,:focus,[data-highlighted]) {background:#eee8df;color:#49391f}
+.album-actions-menu .album-action-item:focus-visible {outline:2px solid #876936;outline-offset:-2px}
+.album-actions-menu .album-action-item:active {background:#e0d4c1;color:#302617}
+.album-actions-menu .album-action-delete {color:#a12622}
+.album-actions-menu .album-action-delete:is(:hover,:focus,[data-highlighted],:active) {background:#fcebea;color:#861c19}
+.album-actions-menu .album-action-item[data-disabled] {background:#f2f3f5;color:#606977;opacity:1;cursor:not-allowed}
+.album-actions-menu .album-action-divider {background:#e4e7ec;margin:4px 0}
+.workspace main .album-actions-trigger {color:#fff;min-width:44px;min-height:44px;user-select:none}
+.workspace main .album-badge-locked {background:#fcebea;color:#922820}
+.workspace main .album-badge-unlocked {background:#e6f4ec;color:#175b37}
+.workspace main .album-badge-active {background:#e7effc;color:#214c91}
+.workspace main .album-badge-inactive {background:#e9ecf0;color:#414b59}

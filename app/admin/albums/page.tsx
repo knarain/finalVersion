@@ -2,6 +2,7 @@
 import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { usePathname, useRouter } from 'next/navigation'
 
 interface Album {
@@ -244,9 +245,11 @@ export default function ListAlbums() {
 
               {/* 3-Dot Menu Button */}
               <div className="absolute top-2 right-2 z-20">
+                <DropdownMenu open={openMenuId === album.id} onOpenChange={open => setOpenMenuId(open ? album.id : null)}>
+                <DropdownMenuTrigger asChild>
                 <button
-                  onClick={() => setOpenMenuId(openMenuId === album.id ? null : album.id)}
-                  className="bg-black/70 hover:bg-black p-2 rounded-full transition-colors"
+                  aria-label={`Actions for ${album.clientNames}`}
+                  className="album-actions-trigger bg-black/70 hover:bg-black p-2 rounded-full transition-colors"
                 >
                   <svg
                     className="w-5 h-5"
@@ -259,12 +262,11 @@ export default function ListAlbums() {
                   </svg>
                 </button>
 
-                {/* Dropdown Menu */}
-                {openMenuId === album.id && (
-                  <div className="absolute right-0 mt-1 w-48 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
-                    <button
-                      onClick={() => handleToggleLock(album.id, album.isLocked)}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-800 transition-colors flex items-center gap-2"
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" collisionPadding={12} className="album-actions-menu">
+                    <DropdownMenuItem
+                      onSelect={() => handleToggleLock(album.id, album.isLocked)}
+                      className="album-action-item"
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         {album.isLocked ? (
@@ -274,13 +276,13 @@ export default function ListAlbums() {
                         )}
                       </svg>
                       {album.isLocked ? 'Unlock Album' : 'Lock Album'}
-                    </button>
+                    </DropdownMenuItem>
 
-                    <hr className="border-gray-700 my-1" />
+                    <DropdownMenuSeparator className="album-action-divider" />
 
-                    <button
-                      onClick={() => handleToggleStatus(album.id, album.isActive)}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-800 transition-colors flex items-center gap-2"
+                    <DropdownMenuItem
+                      onSelect={() => handleToggleStatus(album.id, album.isActive)}
+                      className="album-action-item"
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         {album.isActive ? (
@@ -290,46 +292,46 @@ export default function ListAlbums() {
                         )}
                       </svg>
                       {album.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
+                    </DropdownMenuItem>
 
-                    <hr className="border-gray-700 my-1" />
+                    <DropdownMenuSeparator className="album-action-divider" />
 
-                    <button
-                      onClick={() => router.push(`/admin/albums/${album.id}/edit`)}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-800 transition-colors flex items-center gap-2"
+                    <DropdownMenuItem
+                      onSelect={() => router.push(`/admin/albums/${album.id}/edit`)}
+                      className="album-action-item"
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z" />
                         <path d="M20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                       </svg>
                       Edit Album
-                    </button>
+                    </DropdownMenuItem>
 
-                    <hr className="border-gray-700 my-1" />
+                    <DropdownMenuSeparator className="album-action-divider" />
 
-                    <button
-                      onClick={() => handleDownloadQR(album.id)}
-                      className="w-full text-left px-4 py-2 hover:bg-gray-800 transition-colors flex items-center gap-2"
+                    <DropdownMenuItem
+                      onSelect={() => handleDownloadQR(album.id)}
+                      className="album-action-item"
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M3 11h8V3H3v8zm2-6h4v4H5V5zM3 21h8v-8H3v8zm2-6h4v4H5v-4zM13 3v8h8V3h-8zm6 6h-4V5h4v4zM13 13h2v2h-2zM15 15h2v2h-2zM13 17h2v2h-2zM17 17h4v4h-4z" />
                       </svg>
                       Download QR
-                    </button>
+                    </DropdownMenuItem>
 
-                    <hr className="border-gray-700 my-1" />
+                    <DropdownMenuSeparator className="album-action-divider" />
 
-                    <button
-                      onClick={() => setDeleteConfirmId(album.id)}
-                      className="w-full text-left px-4 py-2 hover:bg-red-900/20 transition-colors flex items-center gap-2 text-red-400 hover:text-red-300"
+                    <DropdownMenuItem
+                      onSelect={() => setDeleteConfirmId(album.id)}
+                      className="album-action-item album-action-delete"
                     >
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-9l-1 1H5v2h14V4z" />
                       </svg>
                       Delete Album
-                    </button>
-                  </div>
-                )}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
@@ -349,20 +351,20 @@ export default function ListAlbums() {
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     album.isLocked
-                      ? 'bg-red-900/30 text-red-300'
-                      : 'bg-green-900/30 text-green-300'
+                      ? 'album-badge album-badge-locked'
+                      : 'album-badge album-badge-unlocked'
                   }`}
                 >
-                  {album.isLocked ? '🔒 Locked' : '🔓 Unlocked'}
+                  {album.isLocked ? 'Locked' : 'Unlocked'}
                 </span>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     album.isActive
-                      ? 'bg-blue-900/30 text-blue-300'
-                      : 'bg-gray-700/50 text-gray-300'
+                      ? 'album-badge album-badge-active'
+                      : 'album-badge album-badge-inactive'
                   }`}
                 >
-                  {album.isActive ? '✓ Active' : '✕ Inactive'}
+                  {album.isActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
 
