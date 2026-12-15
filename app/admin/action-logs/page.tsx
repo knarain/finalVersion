@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { format } from 'date-fns'
@@ -35,7 +36,7 @@ export default function ActionLogsPage() {
     try {
       setLoading(true)
       setError('')
-      let url = `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/action-logs?page=${page}&limit=20`
+      let url = `${backendBase}/api/action-logs?page=${page}&limit=20`
       
       if (search) {
         url += `&search=${encodeURIComponent(search)}`

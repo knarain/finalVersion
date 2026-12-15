@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Plus, Trash2 } from 'lucide-react'
@@ -27,7 +28,7 @@ export default function Tasks() {
     setError("")
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/tasks`, {
+      const res = await axios.get(`${backendBase}/api/tasks`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       setTasks(res.data.results?.data || [])
@@ -44,7 +45,7 @@ export default function Tasks() {
       const username = localStorage.getItem('adminUsername') || 'System'
       
       await axios.put(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/tasks/${id}`,
+        `${backendBase}/api/tasks/${id}`,
         { status: newStatus, status_updated_by: username },
         { headers: { Authorization: `Bearer ${token}` } }
       )
@@ -61,7 +62,7 @@ export default function Tasks() {
     try {
       const token = localStorage.getItem('adminToken')
       await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/tasks`,
+        `${backendBase}/api/tasks`,
         { ...newTask, status: 'Pending' },
         { headers: { Authorization: `Bearer ${token}` } }
       )
@@ -79,7 +80,7 @@ export default function Tasks() {
     try {
       const token = localStorage.getItem('adminToken')
       await axios.delete(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/tasks/${id}`,
+        `${backendBase}/api/tasks/${id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       )
       fetchTasks()

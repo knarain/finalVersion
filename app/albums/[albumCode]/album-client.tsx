@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { Details } from "@/components/studio-dialog"
@@ -60,7 +61,7 @@ export default function AlbumClient() {
         }
 
         const res = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/albums/code/${code}/images`,
+          `${backendBase}/api/albums/code/${code}/images`,
           { headers }
         )
 
@@ -154,7 +155,7 @@ export default function AlbumClient() {
               className="aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer group hover:shadow-lg hover:shadow-amber-400/20 transition-all duration-300 relative"
             >
               <img loading="lazy"
-                src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/${image.fileUrl}`}
+                src={`${backendBase}/${image.fileUrl}`}
                 alt={image.caption || `Image ${index + 1}`}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
               />
@@ -168,7 +169,7 @@ export default function AlbumClient() {
               const delta=event.changedTouches[0].clientX-touch.current
               if(Math.abs(delta)>60) step(delta<0?1:-1)
             }}>
-            <img key={active} src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/${images[active].fileUrl}`}
+            <img key={active} src={`${backendBase}/${images[active].fileUrl}`}
               alt={images[active].caption || `Image ${active+1}`}/>
             <button aria-label="Previous image" onClick={()=>step(-1)}><ChevronLeft/></button>
             <span aria-live="polite">{active+1} / {images.length}</span>

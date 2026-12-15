@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 import { Plus, MoreVertical, X } from 'lucide-react'
@@ -37,7 +38,7 @@ export default function Packages() {
     try {
       setError("")
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages`, {
+      const res = await axios.get(`${backendBase}/api/admin/packages`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       const data = res.data.results?.data || []
@@ -76,13 +77,13 @@ export default function Packages() {
 
       if (editingId) {
         await axios.put(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages/${editingId}`,
+          `${backendBase}/api/admin/packages/${editingId}`,
           payload,
           { headers: { Authorization: `Bearer ${token}` } }
         )
       } else {
         await axios.post(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages`,
+          `${backendBase}/api/admin/packages`,
           payload,
           { headers: { Authorization: `Bearer ${token}` } }
         )
@@ -117,7 +118,7 @@ export default function Packages() {
       const token = localStorage.getItem('adminToken')
       console.log('Toggling status for package:', id)
       const res = await axios.patch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages/${id}/status`,
+        `${backendBase}/api/admin/packages/${id}/status`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       )
@@ -136,7 +137,7 @@ export default function Packages() {
       setError("")
       const token = localStorage.getItem('adminToken')
       await axios.delete(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages/${id}`,
+        `${backendBase}/api/admin/packages/${id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       )
       setOpenMenuId(null)

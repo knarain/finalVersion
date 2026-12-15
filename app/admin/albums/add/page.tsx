@@ -1,4 +1,5 @@
 'use client';
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
@@ -22,7 +23,7 @@ export default function AddAlbum() {
   const loadCategories = async () => {
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories`, {
+      const res = await axios.get(`${backendBase}/api/admin/categories`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         withCredentials: true,
       });
@@ -73,7 +74,7 @@ export default function AddAlbum() {
 
           const token = localStorage.getItem('adminToken')
           const res = await axios.post(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
+            `${backendBase}/api/admin/albums`,
             payload,
             {
               headers: {

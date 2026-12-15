@@ -1,4 +1,5 @@
 'use client'
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
@@ -39,7 +40,7 @@ export default function ListAlbums() {
       }
 
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
+        `${backendBase}/api/admin/albums`,
         {
           params: {page},
           headers: {
@@ -64,7 +65,7 @@ export default function ListAlbums() {
     try {
       const token = localStorage.getItem('adminToken')
       const res = await axios.patch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/lock`,
+        `${backendBase}/api/admin/albums/${albumId}/lock`,
         { is_locked: currentLocked ? 0 : 1 },
         {
           headers: {
@@ -89,7 +90,7 @@ export default function ListAlbums() {
     try {
       const token = localStorage.getItem('adminToken')
       const res = await axios.patch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/status`,
+        `${backendBase}/api/admin/albums/${albumId}/status`,
         { is_active: currentActive ? 0 : 1 },
         {
           headers: {
@@ -114,7 +115,7 @@ export default function ListAlbums() {
     try {
       const token = localStorage.getItem('adminToken')
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/qr`,
+        `${backendBase}/api/admin/albums/${albumId}/qr`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -145,7 +146,7 @@ export default function ListAlbums() {
     try {
       const token = localStorage.getItem('adminToken')
       await axios.delete(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${deleteConfirmId}`,
+        `${backendBase}/api/admin/albums/${deleteConfirmId}`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -228,7 +229,7 @@ export default function ListAlbums() {
             <div className="relative h-48 bg-gray-700 overflow-visible">
               {album.coverImage ? (
                 <img
-                  loading="lazy" src={album.coverImage.startsWith("http") ? album.coverImage : `${process.env.NEXT_PUBLIC_API_BASE_URL}/${album.coverImage}`}
+                  loading="lazy" src={album.coverImage.startsWith("http") ? album.coverImage : `${backendBase}/${album.coverImage}`}
                   alt={album.clientNames}
                   className="w-full h-full object-cover"
                 />

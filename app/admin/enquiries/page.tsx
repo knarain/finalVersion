@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useState } from "react"
+import { backendBase } from "@/lib/backend-base"
+import { useEffect, useRef, useState } from "react"
 import axios from "axios"
 import { Button } from "@/components/ui/button"
 
@@ -19,11 +20,19 @@ export default function EnquiriesPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
+  const activeRequest = useRef<AbortController | null>(null)
+
   useEffect(() => {
     fetchEnquiries()
+    return () => activeRequest.current?.abort()
   }, [])
 
   const fetchEnquiries = async () => {
+    activeRequest.current?.abort()
+    const request = new AbortController()
+    activeRequest.current = request
+    setError("")
+    setLoading(true)
     try {
       const token = localStorage.getItem('adminToken')
       if (!token) {
@@ -33,8 +42,9 @@ export default function EnquiriesPage() {
       }
 
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/enquiries`,
+        `${backendBase}/api/enquiries`,
         {
+          signal: request.signal,
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
@@ -43,17 +53,18 @@ export default function EnquiriesPage() {
         }
       )
       
-      // Backend returns data in res.data.results
-      const data = res.data.results || []
-      // Remove duplicates by ID
-      const uniqueEnquiries = Array.from(new Map(data.map((e: Enquiry) => [e.id, e])).values()) as Enquiry[]
-      setEnquiries(uniqueEnquiries)
+      if (request.signal.aborted) return
+      if (!Array.isArray(res.data?.results)) {
+        setError("Unexpected enquiry response. Please retry.")
+        return
+      }
+      setEnquiries(res.data.results)
     } catch (err: any) {
-      console.error('Fetch error:', err)
+      if (request.signal.aborted) return
       const errorMsg = err.response?.data?.message || "Failed to fetch enquiries"
       setError(errorMsg)
     } finally {
-      setLoading(false)
+      if (!request.signal.aborted) setLoading(false)
     }
   }
 
@@ -72,7 +83,7 @@ export default function EnquiriesPage() {
       {loading && <p className="text-yellow-500">Loading enquiries...</p>}
       {error && <p className="text-red-500 bg-red-900 p-3 rounded mb-4">{error}</p>}
 
-      {!loading && enquiries.length === 0 && <p className="text-gray-400">No enquiries found.</p>}
+      {!loading && !error && enquiries.length === 0 && <p className="text-gray-400">No enquiries found.</p>}
 
       <div className="space-y-4">
         {enquiries.map((enquiry, index) => (

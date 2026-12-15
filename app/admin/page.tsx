@@ -1,4 +1,5 @@
 'use client'
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from "react"
 import axios from "axios"
 import Link from "next/link"
@@ -42,7 +43,7 @@ export default function DashboardPage() {
     setLoading(true)
     try {
       const token = localStorage.getItem('adminToken')
-      const analyticsRes = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/dashboard/analytics`, {
+      const analyticsRes = await axios.get(`${backendBase}/api/dashboard/analytics`, {
         headers: { Authorization: `Bearer ${token}` }
       })
 

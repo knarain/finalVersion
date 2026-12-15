@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
@@ -38,7 +39,7 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
       setError('')
       setLoading(true)
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/images?page=${page}&page_size=12`,
+        `${backendBase}/api/admin/albums/${albumId}/images?page=${page}&page_size=12`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('adminToken')}`,
@@ -77,7 +78,7 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
     try {
       setDeleting(imageId)
       await axios.delete(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/images/${imageId}`,
+        `${backendBase}/api/admin/images/${imageId}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem('adminToken')}`,

@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useRouter, useParams } from 'next/navigation'
@@ -42,7 +43,7 @@ export default function EditAlbumClient() {
         
         // Fetch categories
         const catRes = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/categories`
+          `${backendBase}/api/categories`
         )
         if (catRes.data.results) {
           setCategories(catRes.data.results)
@@ -50,7 +51,7 @@ export default function EditAlbumClient() {
 
         // Fetch album details
         const albumRes = await axios.get(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}`,
+          `${backendBase}/api/admin/albums/${albumId}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -71,7 +72,7 @@ export default function EditAlbumClient() {
             setCoverImagePreview(
               albumData.cover_image.startsWith('http')
                 ? albumData.cover_image
-                : `${process.env.NEXT_PUBLIC_API_BASE_URL}/${albumData.cover_image}`
+                : `${backendBase}/${albumData.cover_image}`
             )
           }
         }
@@ -132,7 +133,7 @@ export default function EditAlbumClient() {
 
       const token = localStorage.getItem('adminToken')
       const res = await axios.put(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}`,
+        `${backendBase}/api/admin/albums/${albumId}`,
         payload,
         {
           headers: {

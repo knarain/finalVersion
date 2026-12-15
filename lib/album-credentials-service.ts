@@ -1,6 +1,7 @@
+import { backendBase } from "@/lib/backend-base"
 import axios from 'axios'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
+const API_BASE_URL = backendBase
 
 export interface AlbumCredential {
   id: number

@@ -1,4 +1,5 @@
 'use client'
+import { backendBase } from "@/lib/backend-base"
 import { useEffect, useState } from "react"
 import axios from "axios"
 import { Button } from "@/components/ui/button"
@@ -28,7 +29,7 @@ export default function CategoriesPage() {
     try {
       setLoading(true)
       const res = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/categories`,
+        `${backendBase}/api/categories`,
         {
           headers: {
             'Content-Type': 'application/json',
@@ -64,7 +65,7 @@ export default function CategoriesPage() {
       }
 
       const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories`,
+        `${backendBase}/api/admin/categories`,
         { name: newCategoryName },
         {
           headers: {
@@ -105,7 +106,7 @@ export default function CategoriesPage() {
       }
 
       await axios.delete(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/categories/${id}`,
+        `${backendBase}/api/admin/categories/${id}`,
         {
           headers: {
             'Content-Type': 'application/json',

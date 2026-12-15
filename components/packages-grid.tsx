@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import { Check } from "lucide-react"
 import { Photo } from "./editorial"
@@ -51,7 +52,7 @@ export function PackagesGrid() {
 
   const fetchPackages = async () => {
     try {
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/packages`)
+      const res = await axios.get(`${backendBase}/api/packages`)
       const data = res.data.results?.data || []
       const parsed = data
         .filter((pkg: Package) => Number(pkg.is_active) === 1)

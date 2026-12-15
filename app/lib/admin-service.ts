@@ -1,3 +1,4 @@
+import { backendBase } from "@/lib/backend-base"
 // admin-service.ts
 export const adminService = {
   login: async (email: string, password: string) => {
@@ -5,19 +6,18 @@ export const adminService = {
   },
 
   uploadImages: async (albumId: number, imageFiles: FileList, captions: string[], token: string) => {
-    const formData = new FormData();
-    formData.append('album_id', albumId.toString());
-
-    // ✅ Use 'images' instead of 'images[]' to match PHP
-    Array.from(imageFiles).forEach((file, i) => {
-      formData.append('images', file);
-      formData.append(`captions[${i}]`, captions[i] || '');
-    });
-
-    const res = await fetch('http://localhost/rashmi-backend/admin/upload-images.php', {
+    const images = await Promise.all(Array.from(imageFiles, file =>
+      new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+      })
+    ))
+    const res = await fetch(`${backendBase}/api/admin/albums/${albumId}/images`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images, captions }),
     });
 
     return res.json();
@@ -25,7 +25,7 @@ export const adminService = {
 
   // ✅ Add this method
   getAlbumImages: async (albumId: number, token: string) => {
-    const res = await fetch(`http://localhost/rashmi-backend/admin/get-album-images.php?album_id=${albumId}`, {
+    const res = await fetch(`${backendBase}/api/admin/albums/${albumId}/images`, {
       headers: { Authorization: `Bearer ${token}` },
     });
 

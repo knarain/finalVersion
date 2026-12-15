@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { Plus, MoreVertical } from 'lucide-react'
@@ -48,7 +49,7 @@ export default function UserManagement() {
   const fetchUsers = async () => {
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users`, {
+      const res = await axios.get(`${backendBase}/api/users`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -59,7 +60,7 @@ export default function UserManagement() {
         opened.current = true
         let user = loaded.find(item => String(item.id) === requested[1])
         if (!user) {
-          const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${requested[1]}`, {
+          const response = await axios.get(`${backendBase}/api/users/${requested[1]}`, {
             headers: {Authorization: `Bearer ${token}`}, withCredentials:true
           })
           user = response.data.results
@@ -83,7 +84,7 @@ export default function UserManagement() {
   const fetchRoles = async () => {
     try {
       const token = localStorage.getItem('adminToken')
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles`, {
+      const res = await axios.get(`${backendBase}/api/roles`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -107,7 +108,7 @@ export default function UserManagement() {
         role_id: formData.role_id ? parseInt(formData.role_id) : null
       }
 
-      await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users`, payload, {
+      await axios.post(`${backendBase}/api/users`, payload, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -126,7 +127,7 @@ export default function UserManagement() {
 
     try {
       const token = localStorage.getItem('adminToken')
-      await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${id}`, {
+      await axios.delete(`${backendBase}/api/users/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -141,7 +142,7 @@ export default function UserManagement() {
     try {
       setActionLoading(true)
       const token = localStorage.getItem('adminToken')
-      await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${user.id}/toggle-status`, {}, {
+      await axios.patch(`${backendBase}/api/users/${user.id}/toggle-status`, {}, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -160,7 +161,7 @@ export default function UserManagement() {
     try {
       setActionLoading(true)
       const token = localStorage.getItem('adminToken')
-      await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}/assign-role`, { role_id: roleId }, {
+      await axios.patch(`${backendBase}/api/users/${selectedUser.id}/assign-role`, { role_id: roleId }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -189,7 +190,7 @@ export default function UserManagement() {
     try {
       setActionLoading(true)
       const token = localStorage.getItem('adminToken')
-      await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}/reset-password`, { new_password: newPassword }, {
+      await axios.post(`${backendBase}/api/users/${selectedUser.id}/reset-password`, { new_password: newPassword }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
@@ -213,7 +214,7 @@ export default function UserManagement() {
     try {
       setActionLoading(true)
       const token = localStorage.getItem('adminToken')
-      await axios.put(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}`, { email: selectedUser.email }, {
+      await axios.put(`${backendBase}/api/users/${selectedUser.id}`, { email: selectedUser.email }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })

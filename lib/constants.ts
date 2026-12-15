@@ -1,7 +1,8 @@
+import { backendBase } from "@/lib/backend-base"
 // lib/constants.ts
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
-  ? process.env.NEXT_PUBLIC_API_BASE_URL + '/api'
+export const API_BASE_URL = backendBase
+  ? backendBase + '/api'
   : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'
 
 // Module IDs (from database seeding)

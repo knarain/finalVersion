@@ -1,4 +1,5 @@
 'use client';
+import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useRouter } from 'next/navigation';
@@ -43,7 +44,7 @@ export default function AdminLogin() {
 
   const loadCaptcha = async () => {
     try {
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/captcha`);
+      const res = await axios.get(`${backendBase}/api/admin/captcha`);
       if (res.data.results) {
         setCaptchaId(res.data.results.captcha_id);
         setCaptchaImage(res.data.results.captcha_image);
@@ -74,7 +75,7 @@ export default function AdminLogin() {
       }
 
       const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/login`,
+        `${backendBase}/api/admin/login`,
         payload,
         {
           withCredentials: true,

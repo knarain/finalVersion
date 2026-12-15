@@ -1,5 +1,6 @@
 'use client'
 
+import { backendBase } from "@/lib/backend-base"
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
@@ -53,7 +54,7 @@ export default function AddImagesClient({ albumId }: AddImagesClientProps) {
 
       const token = localStorage.getItem('adminToken')
       const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/images`,
+        `${backendBase}/api/admin/albums/${albumId}/images`,
         payload,
         {
           headers: {
