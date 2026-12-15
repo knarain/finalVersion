@@ -1,0 +1,271 @@
+{
+  "environment": "staging",
+  "sitemap_url_count": 0,
+  "restricted_html_count": 268,
+  "pages": [
+    {
+      "page_url": "https://www.rashmiphotography.com/",
+      "previous_title": "Wedding Photography and Videography in Hyderabad | Rashmi Photography",
+      "new_title": "Wedding Photographers in Hyderabad | Rashmi Photography",
+      "meta_description": "Rashmi Photography offers wedding, candid, pre-wedding and event photography in Hyderabad and Secunderabad. Explore our portfolio and photography packages.",
+      "canonical": "https://www.rashmiphotography.com/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "WebSite"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 53,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/photography-services/",
+      "previous_title": "Photography Services in Hyderabad | Rashmi Photography",
+      "new_title": "Photography Services in Hyderabad | Rashmi Photography",
+      "meta_description": "Explore wedding, pre-wedding, portrait and corporate photography in Hyderabad with Rashmi Photography. Plan coverage around your occasion and delivery needs.",
+      "canonical": "https://www.rashmiphotography.com/photography-services/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/wedding-photography/",
+      "previous_title": "Wedding Photography and Videography in Hyderabad | Rashmi Photography",
+      "new_title": "Wedding Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Plan candid and traditional wedding photography in Hyderabad and Secunderabad. Explore ceremony coverage, family portraits and video options with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/wedding-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/pre-wedding-photography/",
+      "previous_title": "Pre-wedding and Engagement Photography | Rashmi Photography",
+      "new_title": "Pre-Wedding Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Plan a relaxed pre-wedding or engagement photography session in Hyderabad. Discuss locations, light, outfits and the photographs you want to create.",
+      "canonical": "https://www.rashmiphotography.com/pre-wedding-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/portrait-photography/",
+      "previous_title": "Portrait Photography in Hyderabad | Rashmi Photography",
+      "new_title": "Portrait Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Discover individual and family portrait photography in Hyderabad. Plan photographs for personal keepsakes, family albums or professional profiles.",
+      "canonical": "https://www.rashmiphotography.com/portrait-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/corporate-photography/",
+      "previous_title": "Corporate Photography in Hyderabad | Rashmi Photography",
+      "new_title": "Corporate Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Arrange corporate event photography, team portraits and professional headshots in Hyderabad. Discuss a clear shot list and delivery needs with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/corporate-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/photography-guides/",
+      "previous_title": "Photography Planning Guides | Rashmi Photography",
+      "new_title": "Photography Planning Guides for Hyderabad | Rashmi Photography",
+      "meta_description": "Read practical photography planning guides from Rashmi Photography. Prepare a wedding checklist and compare package inclusions before booking.",
+      "canonical": "https://www.rashmiphotography.com/photography-guides/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Article",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/wedding-photography-checklist/",
+      "previous_title": "Wedding Photography Checklist | Rashmi Photography",
+      "new_title": "Wedding Photography Checklist for Hyderabad Weddings | Rashmi Photography",
+      "meta_description": "Prepare your wedding photography checklist with ceremony timings, family groups, venue access and delivery questions. A practical Rashmi Photography planning guide.",
+      "canonical": "https://www.rashmiphotography.com/wedding-photography-checklist/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Article",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/photography-package-costs/",
+      "previous_title": "How to Compare Photography Package Costs | Rashmi Photography",
+      "new_title": "Photography Package Costs and Inclusions in Hyderabad | Rashmi Photography",
+      "meta_description": "Learn how to compare photography package costs in Hyderabad by coverage, team size, editing and deliverables. View current Rashmi Photography packages online.",
+      "canonical": "https://www.rashmiphotography.com/photography-package-costs/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Article",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/candid-wedding-photography/",
+      "previous_title": "New route",
+      "new_title": "Candid Wedding Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Explore candid wedding photography in Hyderabad. Plan unobtrusive coverage of family reactions, rituals and celebrations with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/candid-wedding-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/baby-shower-photography/",
+      "previous_title": "New route",
+      "new_title": "Baby Shower Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Plan baby shower photography in Hyderabad for family rituals, portraits and celebration details. Discuss comfortable coverage with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/baby-shower-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/birthday-photography/",
+      "previous_title": "New route",
+      "new_title": "Birthday Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Arrange birthday photography in Hyderabad for family portraits, cake-cutting and celebration moments. Explore event coverage with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/birthday-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/wedding-videography/",
+      "previous_title": "New route",
+      "new_title": "Wedding Videography in Hyderabad | Rashmi Photography",
+      "meta_description": "Discuss traditional and cinematic wedding videography in Hyderabad. Plan ceremony audio, key moments and film deliverables with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/wedding-videography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    },
+    {
+      "page_url": "https://www.rashmiphotography.com/drone-wedding-photography/",
+      "previous_title": "New route",
+      "new_title": "Drone Wedding Photography in Hyderabad | Rashmi Photography",
+      "meta_description": "Discuss drone wedding coverage in Hyderabad, subject to permissions, venue access and safe weather conditions. Plan aerial perspectives with Rashmi Photography.",
+      "canonical": "https://www.rashmiphotography.com/drone-wedding-photography/",
+      "structured_data": [
+        [
+          "ProfessionalService",
+          "Organization"
+        ],
+        "Service",
+        "BreadcrumbList",
+        "FAQPage"
+      ],
+      "indexability": "noindex, nofollow",
+      "internal_link_count": 45,
+      "validation_result": "PASS"
+    }
+  ]
+}

@@ -65,11 +65,11 @@ export function Hero() {
   }
   return <section id="home" className={playing ? "playing" : ""} aria-label="Wedding highlights">
     {slides.map((url,i)=><div key={url+i} className={"frame frame-"+i+(i===slide?" current":"")} aria-hidden={slide!==i}>
-      <img src={url} alt="" fetchPriority={i===0?"high":"auto"}/>
+      <img src={url} alt={"Public wedding and celebration photography by Rashmi Photography, photograph " + (i+1)} width="1920" height="1080" loading={i===0?"eager":"lazy"} fetchPriority={i===0?"high":"auto"}/>
     </div>)}
     <div className="hero-copy">
-      <span className="eyebrow">Wedding &amp; Lifestyle Photography &middot; Hyderabad, India</span>
-      <h1>Capturing Moments,<br/>Creating <em>Forever.</em></h1>
+      <h1 className="eyebrow" style={{font:"inherit", letterSpacing:".12em"}}>Wedding Photographers in Hyderabad</h1>
+      <p className="creative-headline">Capturing Moments,<br/>Creating <em>Forever.</em></p>
       <p>Honest emotions. Beautiful celebrations.<br/>Stories that deserve to be remembered.</p>
       <div className="actions"><a className="paper" href="/#gallery">Explore Our Work</a><a className="ink" href="/#contact">Get In Touch</a></div>
     </div>

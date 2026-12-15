@@ -53,7 +53,7 @@ body:has(dialog[open]){overflow:hidden}
 .playing .current img{animation-play-state:running}
 #home:after,.interlude:after{content:"";z-index:-1;background:linear-gradient(90deg,#171510a6,#19191742 58%,transparent 90%),linear-gradient(#14130f66,transparent 32%,#14130f33 70%,#14130f66)}
 .hero-copy{animation:rise 1.1s var(--ease);max-width:fit-content;text-shadow:0 2px 16px #0004}
-#home h1{font:400 clamp(4.2rem,7.1vw,7.5rem)/.98 var(--display);margin:1.6rem 0}
+#home .creative-headline{font:400 clamp(4.2rem,7.1vw,7.5rem)/.98 var(--display);margin:1.6rem 0}
 #home em,#home .eyebrow{color:var(--ivory)}
 #home p{font-size:clamp(1rem,1.2vw,1.125rem);line-height:1.65}
 .actions{margin-top:2.2rem}
@@ -220,7 +220,7 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
   .compact{gap:10px;font-size:.75rem}
   .compact .account{font-size:.68rem;letter-spacing:.08em}
   #home{align-content:end;padding:115px 6vw 110px}
-  #home h1{font-size:clamp(2.45rem,10.6vw,4rem);margin:1.2rem 0}
+  #home .creative-headline{font-size:clamp(2.45rem,10.6vw,4rem);margin:1.2rem 0}
   #home .eyebrow{font-size:.68rem;display:block;max-width:28ch}
   #home p{font-size:.94rem}
   #home:after{background:linear-gradient(#19191780,transparent 25%,#191917b8 78%)}
@@ -257,7 +257,7 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
   .controls,.down{bottom:10px}
 }
 @media(min-width:761px) and (max-width:1050px){
-  #home h1{font-size:7.6vw}
+  #home .creative-headline{font-size:7.6vw}
   .studio h2{font-size:2.6rem}
   .spread{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
@@ -265,3 +265,18 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
 .studio-options [role=option]:focus{background:var(--cream);color:var(--ink)}
 .details button:disabled,.welcome button:disabled,.studio button:disabled{cursor:wait}
 .albums .covers button:disabled{cursor:default}
+
+.seo-links{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem 2rem;margin:2rem auto;max-width:1100px}
+.seo-resources>div+div{margin-top:4rem}
+.seo-intro{padding-top:calc(var(--header-height) + 4rem)}
+.seo-intro h1{font:400 clamp(2.5rem,6vw,5rem)/1.1 var(--display);max-width:1000px;margin:2rem auto}
+.seo-photo{max-width:1000px;margin:0 auto;padding:0 6vw}
+.seo-photo img{width:100%;height:auto;max-height:600px;object-fit:cover}
+.seo-photo figcaption{font-size:.8rem;margin-top:.6rem}
+.seo-copy{max-width:950px;margin:auto;text-align:left}
+.seo-copy section+section{margin-top:3rem}
+.seo-copy h2{font:400 2.2rem/1.2 var(--display)}
+.seo-copy p{max-width:none}
+.seo-copy details{padding:1rem 0;border-bottom:1px solid var(--champagne)}
+
+.studio footer .seo-footer-links a{white-space:normal;overflow-wrap:anywhere}
