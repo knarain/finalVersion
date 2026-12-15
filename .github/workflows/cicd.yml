@@ -42,13 +42,44 @@ jobs:
       - name: Configure SSH
         env:
           SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
         run: |
+          set -euo pipefail
+
+          test -n "$SSH_KEY"
+          test -n "$KNOWN_HOSTS"
+          test -n "$SSH_HOST"
+          test -n "$SSH_PORT"
+
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
+
+          ssh-keygen -F "[$SSH_HOST]:$SSH_PORT" \
+            -f ~/.ssh/known_hosts > /dev/null
+
+          echo "SSH configuration completed"
+
+      - name: Test SSH connection
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -p "$SSH_PORT" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=30 \
+            "$SSH_USER@$SSH_HOST" \
+            "echo 'SSH connection successful'"
 
       - name: Deploy to Hostinger using rsync
         env:
@@ -57,6 +88,8 @@ jobs:
           SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
           DEPLOY_PATH: ${{ github.ref == 'refs/heads/main' && '/home/u698690732/domains/rashmiphotography.com/public_html/' || '/home/u698690732/domains/rashmiphotography.com/public_html/staging/' }}
         run: |
+          set -euo pipefail
+
           rsync -rzci \
             --stats \
             --timeout=120 \
@@ -68,6 +101,7 @@ jobs:
             --exclude='node_modules/' \
             -e "ssh -i ~/.ssh/deploy_key \
             -p $SSH_PORT \
+            -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=30 \
@@ -76,6 +110,10 @@ jobs:
             ./out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH" \
             | tail -n 15
 
+          echo "Deployment successful"
+
       - name: Cleanup SSH
         if: always()
-        run: rm -f ~/.ssh/deploy_key
+        run: |
+          rm -f ~/.ssh/deploy_key
+          rm -f ~/.ssh/known_hosts
