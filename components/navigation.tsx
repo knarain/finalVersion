@@ -40,13 +40,13 @@ export function Navigation() {
     return () => window.removeEventListener("scroll", update)
   }, [])
 
-  const links = sections.map(label => <a key={label} href={"#"+label.toLowerCase()}
+  const links = sections.map(label => <a key={label} href={"/#"+label.toLowerCase()}
     aria-current={active === label.toLowerCase() ? "location" : undefined}>{label}</a>)
   const account = isLoggedIn ? <><a href="/admin">Admin</a><button onClick={handleLogout}>Logout</button></>
     : <a className="account" href="/login">Client Login</a>
   return <header className={"mast"+(isScrolled ? " solid" : "")}>
     <nav>{links.slice(0,3)}</nav>
-    <a className="brand" href="#home">Rashmi<small>Photography</small></a>
+    <a className="brand" href="/#home">Rashmi<small>Photography</small></a>
     <nav>{links.slice(3)}{account}</nav>
     <div className="compact">{account}<button aria-label="Open menu" onClick={()=>menu.current?.showModal()}><Menu/></button></div>
     <dialog ref={menu} className="mobile-menu" aria-label="Navigation">

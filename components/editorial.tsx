@@ -1,5 +1,6 @@
 "use client"
 
+import {publicSlides} from "@/lib/hero-images"
 import {useEffect, useRef, useState} from "react"
 import {ChevronDown, ChevronLeft, ChevronRight, Pause, Play} from "lucide-react"
 
@@ -22,7 +23,23 @@ export function Photo({index, priority=false, wide=false}:{index:number, priorit
 export function Hero() {
   const [slide, setSlide] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const slides = [0,3,2]
+  const [slides, setSlides] = useState<string[]>([])
+  useEffect(() => {
+    let request: AbortController | undefined
+    function refresh() {
+      request?.abort()
+      request = new AbortController()
+      publicSlides(request.signal).then(images => {
+        setSlides(images)
+        setSlide(current => current < images.length ? current : 0)
+      }).catch(error => {
+        if (error.name !== "AbortError") setSlides([])
+      })
+    }
+    refresh()
+    window.addEventListener("focus", refresh)
+    return () => { request?.abort(); window.removeEventListener("focus", refresh) }
+  }, [])
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)")
     const sync = () => setPlaying(!motion.matches)
@@ -38,7 +55,7 @@ export function Hero() {
     return () => { observer.disconnect(); motion.removeEventListener("change",sync) }
   },[])
   useEffect(()=>{
-    if (!playing) return
+    if (!playing || slides.length < 2) return
     const timer = setTimeout(()=>setSlide((slide+1)%slides.length),8000)
     return ()=>clearTimeout(timer)
   },[slide,playing,slides.length])
@@ -47,22 +64,22 @@ export function Hero() {
     setSlide((slide+direction+slides.length)%slides.length)
   }
   return <section id="home" className={playing ? "playing" : ""} aria-label="Wedding highlights">
-    {slides.map((index,i)=><div key={index} className={"frame frame-"+index+(i===slide?" current":"")} aria-hidden={slide!==i}>
-      <Photo index={index} priority={i===0} wide/>
+    {slides.map((url,i)=><div key={url+i} className={"frame frame-"+i+(i===slide?" current":"")} aria-hidden={slide!==i}>
+      <img src={url} alt="" fetchPriority={i===0?"high":"auto"}/>
     </div>)}
     <div className="hero-copy">
       <span className="eyebrow">Wedding &amp; Lifestyle Photography &middot; Hyderabad, India</span>
       <h1>Capturing Moments,<br/>Creating <em>Forever.</em></h1>
       <p>Honest emotions. Beautiful celebrations.<br/>Stories that deserve to be remembered.</p>
-      <div className="actions"><a className="paper" href="#gallery">Explore Our Work</a><a className="ink" href="#contact">Get In Touch</a></div>
+      <div className="actions"><a className="paper" href="/#gallery">Explore Our Work</a><a className="ink" href="/#contact">Get In Touch</a></div>
     </div>
-    <div className="controls">
+    {slides.length > 1 && <div className="controls">
       <button aria-label="Previous photograph" onClick={()=>move(-1)}><ChevronLeft/></button>
-      0{slide+1} <span key={slide} className="progress"/> 03
+      {String(slide+1).padStart(2,"0")} <span key={slide} className="progress"/> {String(slides.length).padStart(2,"0")}
       <button aria-label="Next photograph" onClick={()=>move(1)}><ChevronRight/></button>
       <button aria-label={playing?"Pause slideshow":"Play slideshow"} onClick={()=>setPlaying(!playing)}>{playing?<Pause size={16}/>:<Play size={16}/>}</button>
-    </div>
-    <a className="down" href="#about" aria-label="About Rohan"><ChevronDown/></a>
+    </div>}
+    <a className="down" href="/#about" aria-label="About Rohan"><ChevronDown/></a>
   </section>
 }
 

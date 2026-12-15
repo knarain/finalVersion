@@ -34,7 +34,7 @@ export default function HomePage() {
         <div><span className="eyebrow">Rashmi Photography</span>
           <h2>Every Frame<br/>Has a <em>Story.</em></h2>
           <p>We believe the most beautiful photographs are the ones that make you feel something, long after the moment has passed.</p>
-          <a className="ink" href="#about">Meet the artist</a>
+          <a className="ink" href="/#about">Meet the artist</a>
         </div>
       </section>
       <section className="spread" id="about">
@@ -45,7 +45,7 @@ export default function HomePage() {
 <p>Established in 2014, Rashmi Photography began as a personal creative pursuit and has since blossomed into a full-fledged photography studio. Our team combines artistic vision with technical precision, blending backgrounds in software engineering and visual storytelling to craft images that speak volumes. From intimate portraits to large-scale events, our work focuses on authenticity, emotion, and elegance—creating memories that last a lifetime.</p>
 <p>At Rashmi Photography, every frame tells a story. Whether capturing the laughter of a family, the beauty of a wedding, or the energy of a city street—we aim to preserve the soul behind every scene. Based in Hyderabad, we continue to redefine the art of photography with creativity, compassion, and commitment.</p>
           <Statistics/>
-          <a className="ink" href="#contact">Let’s work together</a>
+          <a className="ink" href="/#contact">Let’s work together</a>
         </div>
       </section>
       <section className="chapter" id="gallery">
@@ -57,7 +57,7 @@ export default function HomePage() {
       <aside className="interlude">
         <Photo index={3}/>
         <blockquote>Some moments last a lifetime.<br/>Others deserve to be captured.</blockquote>
-        <a className="ink" href="#contact">Tell us your story</a>
+        <a className="ink" href="/#contact">Tell us your story</a>
       </aside>
       <section className="chapter" id="packages">
         <h2>The Photography <em>Collections</em></h2>
@@ -74,7 +74,7 @@ export default function HomePage() {
       </section>
     </main>
     <footer>
-      <div><a href="#home" className="brand">Rashmi<small>Photography</small></a>
+      <div><a href="/#home" className="brand">Rashmi<small>Photography</small></a>
       <p>Capturing Happiness, one frame at a time.</p></div>
       <nav>{["Home","About","Gallery","Packages","Contact"].map(label =>
         <a key={label} href={"#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
