@@ -19,6 +19,8 @@ jobs:
 
       # Install deps and build Next.js static export
       - name: Install and Build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://rashmiphotography.com/backend' || 'https://stg.rashmiphotography.com' }}
         run: |
           npm install
           npm run build
