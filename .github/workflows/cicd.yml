@@ -10,37 +10,95 @@ on:
 jobs:
   build-and-deploy:
     if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
-    concurrency:
-      group: hostinger-deploy-${{ github.ref_name }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
 
-      # Install deps and build Next.js static export
-      - name: Install and Build
+    concurrency:
+      group: rashmi-photography-hostinger
+      cancel-in-progress: false
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build Next.js static export
         env:
           NEXT_PUBLIC_API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://rashmiphotography.com/backend' || 'https://stg.rashmiphotography.com/backend' }}
-        run: |
-          npm install
-          npm run build
+        run: npm run build
 
-      # Deploy via FTP to Hostinger
+      - name: Validate build output
+        run: |
+          test -d ./out/
+          test -f ./out/index.html
+          echo "Build validation successful"
+          du -sh ./out/
+          find ./out/ -type f | wc -l
+
       - name: Upload to Hostinger
+        id: ftp_upload
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
-        with:
+        with: &ftp_config
           server: ${{ secrets.HOSTINGER_HOST_FV }}
           username: ${{ secrets.HOSTINGER_USER_FV }}
           password: ${{ secrets.HOSTINGER_KEY_FV }}
           protocol: ftp
           port: 21
-          log-level: ${{ github.ref == 'refs/heads/develop' && 'verbose' || 'standard' }}
+          timeout: 120000
+          log-level: verbose
           local-dir: ./out/
           server-dir: ${{ github.ref == 'refs/heads/main' && '/domains/rashmiphotography.com/public_html/' || '/domains/rashmiphotography.com/public_html/staging/' }}
-          # Start a fresh staging sync after the interrupted upload.
           state-name: ${{ github.ref == 'refs/heads/main' && '.ftp-deploy-production-state.json' || '.ftp-deploy-staging-state-v2.json' }}
+          dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
             **/node_modules/**
             staging/**
+            backend/**
+            .env
+            .env.*
+
+      - name: Wait before retry
+        if: steps.ftp_upload.outcome == 'failure'
+        run: |
+          echo "FTP upload failed. Retrying in 30 seconds..."
+          sleep 30
+
+      - name: Retry FTP deployment
+        id: ftp_retry
+        if: steps.ftp_upload.outcome == 'failure'
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with: *ftp_config
+
+      - name: Wait before final retry
+        if: steps.ftp_retry.outcome == 'failure'
+        run: |
+          echo "Retry failed. Waiting 60 seconds..."
+          sleep 60
+
+      - name: Final FTP deployment attempt
+        if: steps.ftp_retry.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with: *ftp_config
+
+      - name: Deployment successful
+        if: success()
+        run: |
+          echo "Deployment completed successfully"
+          echo "Branch: ${{ github.ref_name }}"
