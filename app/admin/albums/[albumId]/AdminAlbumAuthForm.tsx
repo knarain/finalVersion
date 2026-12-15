@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import axios from "axios";
+import { albumCredentialsService } from "@/lib/album-credentials-service";
 
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -36,16 +36,13 @@ export function AdminAlbumAuthForm({ albumId }: Props) {
 
   const onSubmit = async (data: FormData) => {
     try {
-      const res = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/album-credentials`,
-        {
-          album_id: albumId,
-          email: data.email,
-          password: data.password,
-        }
-      );
+      const result = await albumCredentialsService.addCredential({
+        album_id: albumId,
+        email: data.email,
+        password: data.password,
+      });
 
-      if (res.data.success) {
+      if (result.error_code === 201) {
         setMessage("Credentials added successfully!");
         reset();
       }

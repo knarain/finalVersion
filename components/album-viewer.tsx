@@ -1,4 +1,5 @@
 "use client"
+import { backendBase } from "@/lib/backend-base"
 
 import { useState, useEffect, useCallback } from "react"
 import axios from "axios"
@@ -23,7 +24,7 @@ interface AlbumViewerProps {
   onClose: () => void
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL
+
 
 export function AlbumViewer({ albumId, isOpen, token, onClose }: AlbumViewerProps) {
   const [images, setImages] = useState<AlbumImage[]>([])
@@ -41,7 +42,7 @@ export function AlbumViewer({ albumId, isOpen, token, onClose }: AlbumViewerProp
     setError(null)
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {}
-      const res = await axios.get(`${API_BASE}/api/user/albums/${albumId}/images`, { headers })
+      const res = await axios.get(`${backendBase}/api/albums/${albumId}/images`, { headers })
       if (!res.data.success) {
         setError(res.data.error || "Failed to load images")
         setImages([])
@@ -93,7 +94,7 @@ export function AlbumViewer({ albumId, isOpen, token, onClose }: AlbumViewerProp
     try {
       if (!token) throw new Error("No authorization token provided for download")
 
-      const imageUrl = `${API_BASE}/${img.fileUrl}`
+      const imageUrl = `${backendBase}/${img.fileUrl}`
       const res = await axios.get(imageUrl, {
         headers: { Authorization: `Bearer ${token}` },
         responseType: "blob",
@@ -173,7 +174,7 @@ export function AlbumViewer({ albumId, isOpen, token, onClose }: AlbumViewerProp
                 className="relative group overflow-hidden rounded-lg border border-white/10 bg-black/30 cursor-pointer hover:ring-2 hover:ring-white/40 transition-all"
               >
                 <img
-                  src={`${API_BASE}/${img.fileUrl}`}
+                  src={`${backendBase}/${img.fileUrl}`}
                   alt={img.caption}
                   onLoad={() => handleImageLoad(img.id)}
                   onError={() => handleImageError(img.id)}
@@ -242,7 +243,7 @@ export function AlbumViewer({ albumId, isOpen, token, onClose }: AlbumViewerProp
             </Button>
 
             <img
-              src={`${API_BASE}/${selectedImage.fileUrl}`}
+              src={`${backendBase}/${selectedImage.fileUrl}`}
               alt={selectedImage.caption}
               className="max-h-[85vh] max-w-full object-contain mt-6"
             />
