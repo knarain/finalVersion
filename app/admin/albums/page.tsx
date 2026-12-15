@@ -14,6 +14,8 @@ interface Album {
 }
 
 export default function ListAlbums() {
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
   const [albums, setAlbums] = useState<Album[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -23,14 +25,13 @@ export default function ListAlbums() {
 
   useEffect(() => {
     fetchAlbums()
-  }, [])
+  }, [page])
 
   const fetchAlbums = async () => {
+    setLoading(true)
+    setError('')
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       if (!token) {
         setError('Not authenticated')
         setLoading(false)
@@ -40,6 +41,7 @@ export default function ListAlbums() {
       const res = await axios.get(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums`,
         {
+          params: {page},
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
@@ -49,6 +51,7 @@ export default function ListAlbums() {
       )
       
       setAlbums(res.data.results?.data || [])
+      setPages(res.data.results?.pagination?.total_pages || 1)
     } catch (err: any) {
       console.error('Fetch error:', err)
       setError(err.response?.data?.message || 'Failed to fetch albums')
@@ -59,10 +62,7 @@ export default function ListAlbums() {
 
   const handleToggleLock = async (albumId: number, currentLocked: boolean) => {
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       const res = await axios.patch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/lock`,
         { is_locked: currentLocked ? 0 : 1 },
@@ -87,10 +87,7 @@ export default function ListAlbums() {
 
   const handleToggleStatus = async (albumId: number, currentActive: boolean) => {
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       const res = await axios.patch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/status`,
         { is_active: currentActive ? 0 : 1 },
@@ -115,10 +112,7 @@ export default function ListAlbums() {
 
   const handleDownloadQR = async (albumId: number) => {
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       const res = await axios.get(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/qr`,
         {
@@ -149,10 +143,7 @@ export default function ListAlbums() {
     if (deleteConfirmId === null) return
 
     try {
-      let token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
-      if (!token) {
-        token = localStorage.getItem('adminToken') || ''
-      }
+      const token = localStorage.getItem('adminToken')
       await axios.delete(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${deleteConfirmId}`,
         {
@@ -164,7 +155,8 @@ export default function ListAlbums() {
         }
       )
 
-      setAlbums(albums.filter(a => a.id !== deleteConfirmId))
+      if (albums.length === 1 && page > 1) setPage(page - 1)
+      else await fetchAlbums()
       setOpenMenuId(null)
       setDeleteConfirmId(null)
       alert('Album deleted successfully')
@@ -191,7 +183,7 @@ export default function ListAlbums() {
       {loading && <p className="text-yellow-500">Loading albums...</p>}
       {error && <p className="text-red-500 bg-red-900 p-3 rounded mb-4">{error}</p>}
 
-      {!loading && albums.length === 0 && <p className="text-gray-400">No albums found.</p>}
+      {!loading && !error && albums.length === 0 && <p className="text-gray-400">No albums found.</p>}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId !== null && (
@@ -219,6 +211,12 @@ export default function ListAlbums() {
         </div>
       )}
 
+      {error && <button onClick={fetchAlbums}>Try again</button>}
+      {pages > 1 && <nav className="account-actions" aria-label="Album pages">
+        <button disabled={loading || page <= 1} onClick={()=>setPage(page-1)}>Previous</button>
+        <span>Page {page} of {pages}</span>
+        <button disabled={loading || page >= pages} onClick={()=>setPage(page+1)}>Next</button>
+      </nav>}
       {/* Album Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {albums.map((album) => (
@@ -230,7 +228,7 @@ export default function ListAlbums() {
             <div className="relative h-48 bg-gray-700 overflow-visible">
               {album.coverImage ? (
                 <img
-                  src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/${album.coverImage}`}
+                  loading="lazy" src={album.coverImage.startsWith("http") ? album.coverImage : `${process.env.NEXT_PUBLIC_API_BASE_URL}/${album.coverImage}`}
                   alt={album.clientNames}
                   className="w-full h-full object-cover"
                 />

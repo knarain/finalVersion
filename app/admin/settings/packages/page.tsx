@@ -14,6 +14,8 @@ interface Package {
 }
 
 export default function Packages() {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
   const [packages, setPackages] = useState<Package[]>([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -33,6 +35,7 @@ export default function Packages() {
 
   const fetchPackages = async () => {
     try {
+      setError("")
       const token = localStorage.getItem('adminToken')
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -45,16 +48,22 @@ export default function Packages() {
       }))
       setPackages(parsed)
     } catch (err) {
-      console.error('Failed to fetch packages:', err)
+      setError("Unable to load packages.")
     } finally {
       setLoading(false)
     }
   }
 
   const handleSave = async () => {
-    if (!formData.category || !formData.name || !formData.price) return
+    if (saving) return
+    if (!formData.category.trim() || !formData.name.trim() || !formData.price || Number(formData.price)<0) {
+      setError("Enter the event, package name and a valid price.")
+      return
+    }
+    setSaving(true)
 
     try {
+      setError("")
       const token = localStorage.getItem('adminToken')
       const features = formData.features.split('\n').filter(f => f.trim())
       const payload = {
@@ -82,7 +91,9 @@ export default function Packages() {
       resetForm()
       fetchPackages()
     } catch (err) {
-      console.error('Failed to save package:', err)
+      setError("Unable to save the package. Check your entries and try again.")
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -102,6 +113,7 @@ export default function Packages() {
 
   const handleToggleStatus = async (id: number) => {
     try {
+      setError("")
       const token = localStorage.getItem('adminToken')
       console.log('Toggling status for package:', id)
       const res = await axios.patch(
@@ -121,6 +133,7 @@ export default function Packages() {
     if (!confirm('Are you sure?')) return
 
     try {
+      setError("")
       const token = localStorage.getItem('adminToken')
       await axios.delete(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/packages/${id}`,
@@ -153,12 +166,15 @@ export default function Packages() {
         </button>
       </div>
 
+      {error && !showModal && <p role="alert">{error} <button onClick={fetchPackages}>Retry</button></p>}
+      {!packages.length && !error && <p>No packages yet.</p>}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-gray-800 p-6 rounded-lg border border-gray-700 w-full max-w-2xl max-h-96 overflow-y-auto">
             <div className="flex justify-between items-center mb-4">
+              {error && <p role="alert">{error}</p>}
               <h3 className="text-xl font-bold text-white">{editingId ? 'Edit Package' : 'Add Package'}</h3>
-              <button onClick={resetForm} className="text-gray-400 hover:text-white">
+              <button disabled={saving} onClick={resetForm} className="text-gray-400 hover:text-white">
                 <X size={24} />
               </button>
             </div>
@@ -204,13 +220,13 @@ export default function Packages() {
             />
             <div className="flex gap-2">
               <button
-                onClick={handleSave}
+                disabled={saving} onClick={handleSave}
                 className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"
               >
-                Save
+                {saving ? "Saving…" : "Save"}
               </button>
               <button
-                onClick={resetForm}
+                disabled={saving} onClick={resetForm}
                 className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700"
               >
                 Cancel

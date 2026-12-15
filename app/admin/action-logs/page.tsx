@@ -23,10 +23,15 @@ export default function ActionLogsPage() {
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    fetchLogs()
+    const controller = new AbortController()
+    const timer = setTimeout(() => fetchLogs(controller.signal), search ? 250 : 0)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [page, search])
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (signal?: AbortSignal) => {
     try {
       setLoading(true)
       setError('')
@@ -44,20 +49,23 @@ export default function ActionLogsPage() {
       }
 
       const res = await axios.get(url, {
+        signal,
         headers: {
           Authorization: `Bearer ${token}`
         }
       })
 
-      setLogs(res.data.results || [])
-      setTotalPages(res.data.results.pagination?.total_pages || 1)
-      setTotal(res.data.results.pagination?.total_items || 0)
+      const result = res.data.results
+      const rows = Array.isArray(result) ? result : result?.data ?? []
+      setLogs(rows)
+      setTotalPages(result?.pagination?.total_pages ?? page + Number(rows.length === 20))
+      setTotal(result?.pagination?.total_items ?? 0)
     } catch (err: any) {
-      console.error('Failed to fetch logs:', err)
+      if (signal?.aborted) return
       setError(err.response?.data?.message || 'Failed to load action logs. Please try again.')
       setLogs([])
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
@@ -127,7 +135,7 @@ export default function ActionLogsPage() {
         {!error && (
           <div className="bg-gray-800 rounded-lg shadow-lg p-4 mb-6 border-l-4 border-amber-400">
             <p className="text-gray-300">
-              Showing <span className="font-bold text-amber-400">{logs.length}</span> of <span className="font-bold text-amber-400">{total}</span> total logs
+              Showing <span className="font-bold text-amber-400">{logs.length}</span> {total ? `of ${total} total logs` : "logs on this page"}
             </p>
           </div>
         )}
@@ -182,10 +190,10 @@ export default function ActionLogsPage() {
         </div>
 
         {/* Pagination */}
-        {totalPages > 1 && logs.length > 0 && (
+        {(page > 1 || totalPages > 1) && (
           <div className="mt-6 flex items-center justify-between bg-gray-800 rounded-lg shadow-lg p-4 border border-gray-700">
             <div className="text-sm text-gray-400">
-              Page <span className="font-semibold text-gray-200">{page}</span> of <span className="font-semibold text-gray-200">{totalPages}</span>
+              Page <span className="font-semibold text-gray-200">{page}</span> {total > 0 && `of ${totalPages}`}
             </div>
             <div className="flex gap-2">
               <button

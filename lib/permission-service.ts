@@ -1,6 +1,18 @@
+import { API_BASE_URL } from './constants'
+import { adminToken, expireSession } from "./admin-session"
+
+async function permissionRequest(url: string, options: RequestInit) {
+  const headers = new Headers(options.headers)
+  const token = adminToken()
+  if (token) headers.set("Authorization", "Bearer " + token)
+  const response = await fetch(url, {...options, headers})
+  if (response.status === 401 && token && token === adminToken()) expireSession()
+  return response
+}
+
 // lib/permission-service.ts
 
-import { API_BASE_URL } from './constants'
+
 
 // ============================================
 // TYPES & INTERFACES
@@ -73,6 +85,7 @@ export interface PaginatedAdmins {
 }
 
 export interface ApiResponse<T> {
+  results?: T
   status: string
   message: string
   data: T | null
@@ -90,7 +103,7 @@ export async function getRoles(token?: string): Promise<Role[]> {
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -98,7 +111,7 @@ export async function getRoles(token?: string): Promise<Role[]> {
 
     if (!response.ok) throw new Error('Failed to fetch roles')
     const data: ApiResponse<Role[]> = await response.json()
-    return data.data || []
+    return (data.results ?? data.data) || []
   } catch (error) {
     console.error('Error fetching roles:', error)
     throw error
@@ -112,7 +125,7 @@ export async function getActiveRoles(token?: string): Promise<Role[]> {
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles/status/active`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles/status/active`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -120,7 +133,7 @@ export async function getActiveRoles(token?: string): Promise<Role[]> {
 
     if (!response.ok) throw new Error('Failed to fetch active roles')
     const data: ApiResponse<Role[]> = await response.json()
-    return data.data || []
+    return (data.results ?? data.data) || []
   } catch (error) {
     console.error('Error fetching active roles:', error)
     throw error
@@ -134,7 +147,7 @@ export async function getRoleById(roleId: number, token?: string): Promise<Role>
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles/${roleId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles/${roleId}`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -142,7 +155,7 @@ export async function getRoleById(roleId: number, token?: string): Promise<Role>
 
     if (!response.ok) throw new Error('Failed to fetch role')
     const data: ApiResponse<Role> = await response.json()
-    return data.data as Role
+    return (data.results ?? data.data) as Role
   } catch (error) {
     console.error('Error fetching role:', error)
     throw error
@@ -159,7 +172,7 @@ export async function createRole(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles`, {
       method: 'POST',
       headers,
       body: JSON.stringify(role),
@@ -171,7 +184,7 @@ export async function createRole(
       throw new Error(error.message || 'Failed to create role')
     }
     const data: ApiResponse<Role> = await response.json()
-    return data.data as Role
+    return (data.results ?? data.data) as Role
   } catch (error) {
     console.error('Error creating role:', error)
     throw error
@@ -189,7 +202,7 @@ export async function updateRole(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles/${roleId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles/${roleId}`, {
       method: 'PUT',
       headers,
       body: JSON.stringify(role),
@@ -201,7 +214,7 @@ export async function updateRole(
       throw new Error(error.message || 'Failed to update role')
     }
     const data: ApiResponse<Role> = await response.json()
-    return data.data as Role
+    return (data.results ?? data.data) as Role
   } catch (error) {
     console.error('Error updating role:', error)
     throw error
@@ -215,7 +228,7 @@ export async function deleteRole(roleId: number, token?: string): Promise<void> 
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles/${roleId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles/${roleId}`, {
       method: 'DELETE',
       headers,
       credentials: 'include',
@@ -241,7 +254,7 @@ export async function toggleRoleStatus(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/roles/${roleId}/toggle-status`, {
+    const response = await permissionRequest(`${API_BASE_URL}/roles/${roleId}/toggle-status`, {
       method: 'PATCH',
       headers,
       credentials: 'include',
@@ -249,7 +262,7 @@ export async function toggleRoleStatus(
 
     if (!response.ok) throw new Error('Failed to toggle role status')
     const data: ApiResponse<Role> = await response.json()
-    return data.data as Role
+    return (data.results ?? data.data) as Role
   } catch (error) {
     console.error('Error toggling role status:', error)
     throw error
@@ -278,7 +291,7 @@ export async function getUsers(
     }
     if (finalToken) headers['Authorization'] = `Bearer ${finalToken}`
 
-    const response = await fetch(
+    const response = await permissionRequest(
       `${API_BASE_URL}/users?page=${page}&per_page=${perPage}`,
       {
         method: 'GET',
@@ -292,7 +305,7 @@ export async function getUsers(
       throw new Error(errorData.message || `Failed to fetch users: ${response.status}`)
     }
     const data: ApiResponse<PaginatedAdmins> = await response.json()
-    return data.data as PaginatedAdmins
+    return (data.results ?? data.data) as PaginatedAdmins
   } catch (error) {
     console.error('Error fetching users:', error)
     throw error
@@ -306,7 +319,7 @@ export async function getActiveUsers(token?: string): Promise<AdminUser[]> {
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/status/active`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/status/active`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -314,7 +327,7 @@ export async function getActiveUsers(token?: string): Promise<AdminUser[]> {
 
     if (!response.ok) throw new Error('Failed to fetch active users')
     const data: ApiResponse<AdminUser[]> = await response.json()
-    return data.data || []
+    return (data.results ?? data.data) || []
   } catch (error) {
     console.error('Error fetching active users:', error)
     throw error
@@ -328,7 +341,7 @@ export async function getUserById(userId: number, token?: string): Promise<Admin
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -336,7 +349,7 @@ export async function getUserById(userId: number, token?: string): Promise<Admin
 
     if (!response.ok) throw new Error('Failed to fetch user')
     const data: ApiResponse<AdminUser> = await response.json()
-    return data.data as AdminUser
+    return (data.results ?? data.data) as AdminUser
   } catch (error) {
     console.error('Error fetching user:', error)
     throw error
@@ -353,7 +366,7 @@ export async function createUser(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users`, {
       method: 'POST',
       headers,
       body: JSON.stringify(user),
@@ -365,7 +378,7 @@ export async function createUser(
       throw new Error(error.message || 'Failed to create user')
     }
     const data: ApiResponse<AdminUser> = await response.json()
-    return data.data as AdminUser
+    return (data.results ?? data.data) as AdminUser
   } catch (error) {
     console.error('Error creating user:', error)
     throw error
@@ -383,7 +396,7 @@ export async function updateUser(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}`, {
       method: 'PUT',
       headers,
       body: JSON.stringify(user),
@@ -395,7 +408,7 @@ export async function updateUser(
       throw new Error(error.message || 'Failed to update user')
     }
     const data: ApiResponse<AdminUser> = await response.json()
-    return data.data as AdminUser
+    return (data.results ?? data.data) as AdminUser
   } catch (error) {
     console.error('Error updating user:', error)
     throw error
@@ -409,7 +422,7 @@ export async function deleteUser(userId: number, token?: string): Promise<void> 
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}`, {
       method: 'DELETE',
       headers,
       credentials: 'include',
@@ -437,7 +450,7 @@ export async function changeUserPassword(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}/change-password`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}/change-password`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -468,7 +481,7 @@ export async function resetUserPassword(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}/reset-password`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}/reset-password`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -498,7 +511,7 @@ export async function assignRoleToUser(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}/assign-role`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}/assign-role`, {
       method: 'PATCH',
       headers,
       body: JSON.stringify({ role_id: roleId }),
@@ -510,7 +523,7 @@ export async function assignRoleToUser(
       throw new Error(error.message || 'Failed to assign role')
     }
     const data: ApiResponse<AdminUser> = await response.json()
-    return data.data as AdminUser
+    return (data.results ?? data.data) as AdminUser
   } catch (error) {
     console.error('Error assigning role:', error)
     throw error
@@ -524,7 +537,7 @@ export async function toggleUserStatus(userId: number, token?: string): Promise<
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/users/${userId}/toggle-status`, {
+    const response = await permissionRequest(`${API_BASE_URL}/users/${userId}/toggle-status`, {
       method: 'PATCH',
       headers,
       credentials: 'include',
@@ -532,7 +545,7 @@ export async function toggleUserStatus(userId: number, token?: string): Promise<
 
     if (!response.ok) throw new Error('Failed to toggle user status')
     const data: ApiResponse<AdminUser> = await response.json()
-    return data.data as AdminUser
+    return (data.results ?? data.data) as AdminUser
   } catch (error) {
     console.error('Error toggling user status:', error)
     throw error
@@ -552,7 +565,7 @@ export async function getPermissionStructure(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -560,7 +573,19 @@ export async function getPermissionStructure(
 
     if (!response.ok) throw new Error('Failed to fetch permissions')
     const data: ApiResponse<PermissionStructure> = await response.json()
-    return data.data as PermissionStructure
+    const structure = data.results ?? data.data
+    if (!structure || !Array.isArray(structure.modules) || !structure.assigned) {
+      throw new Error("Incomplete permissions response")
+    }
+    const modules = new Map<number, Module>()
+    for (const parent of structure.modules) {
+      for (const item of [parent, ...(parent.sub_modules ?? [])]) {
+        const id = Number(item.id)
+        modules.set(id, {...item, id, parent_id: Number(item.parent_id) || undefined,
+          is_sub_module: Number(item.is_sub_module) || (item.parent_id ? 1 : 0)})
+      }
+    }
+    return {...structure, modules: Array.from(modules.values())}
   } catch (error) {
     console.error('Error fetching permissions:', error)
     throw error
@@ -577,7 +602,7 @@ export async function getRolePermissions(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions/role/${roleId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions/role/${roleId}`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -585,7 +610,7 @@ export async function getRolePermissions(
 
     if (!response.ok) throw new Error('Failed to fetch role permissions')
     const data: ApiResponse<any> = await response.json()
-    return data.data
+    return (data.results ?? data.data)
   } catch (error) {
     console.error('Error fetching role permissions:', error)
     throw error
@@ -604,7 +629,7 @@ export async function assignPermissionsToRole(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions/assign`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions/assign`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -636,7 +661,7 @@ export async function assignPermissionsBulk(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions/assign-bulk`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions/assign-bulk`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -668,7 +693,7 @@ export async function removePermission(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(
+    const response = await permissionRequest(
       `${API_BASE_URL}/permissions/${roleId}/${moduleId}/${permissionId}`,
       {
         method: 'DELETE',
@@ -696,7 +721,7 @@ export async function checkPermission(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions/check`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions/check`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -709,7 +734,7 @@ export async function checkPermission(
 
     if (!response.ok) return false
     const data: ApiResponse<{ has_permission: boolean }> = await response.json()
-    return data.data?.has_permission || false
+    return (data.results ?? data.data)?.has_permission || false
   } catch (error) {
     console.error('Error checking permission:', error)
     return false
@@ -735,7 +760,7 @@ export async function getMenuStructure(
     }
     if (token) headers['Authorization'] = `Bearer ${token}`
 
-    const response = await fetch(`${API_BASE_URL}/permissions/menu/${roleId}`, {
+    const response = await permissionRequest(`${API_BASE_URL}/permissions/menu/${roleId}`, {
       method: 'GET',
       headers,
       credentials: 'include',
@@ -743,7 +768,7 @@ export async function getMenuStructure(
 
     if (!response.ok) throw new Error('Failed to fetch menu structure')
     const data: ApiResponse<MenuModule[]> = await response.json()
-    return data.data || []
+    return (data.results ?? data.data) || []
   } catch (error) {
     console.error('Error fetching menu structure:', error)
     throw error

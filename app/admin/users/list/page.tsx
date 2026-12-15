@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import axios from 'axios'
 import { Plus, MoreVertical } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -25,6 +25,7 @@ interface Role {
 type ActionMenuType = 'edit' | 'changeRole' | 'changePassword' | 'toggleStatus' | null
 
 export default function UserManagement() {
+  const opened = useRef(false)
   const [users, setUsers] = useState<User[]>([])
   const [roles, setRoles] = useState<Role[]>([])
   const [loading, setLoading] = useState(true)
@@ -46,12 +47,28 @@ export default function UserManagement() {
 
   const fetchUsers = async () => {
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
       })
-      setUsers(res.data.results?.users || [])
+      const loaded: User[] = res.data.results?.users || []
+      setUsers(loaded)
+      const requested = location.pathname.match(/\/admin\/users\/(\d+)\/(roles|password)\/?$/)
+      if (requested && !opened.current) {
+        opened.current = true
+        let user = loaded.find(item => String(item.id) === requested[1])
+        if (!user) {
+          const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${requested[1]}`, {
+            headers: {Authorization: `Bearer ${token}`}, withCredentials:true
+          })
+          user = response.data.results
+        }
+        if (user && String(user.id) === requested[1]) {
+          setSelectedUser(user)
+          setActionType(requested[2] === "roles" ? "changeRole" : "changePassword")
+        }
+      }
       setError('')
     } catch (err: any) {
       const errorMsg = err.response?.data?.message || err.message || 'Failed to fetch users'
@@ -65,7 +82,7 @@ export default function UserManagement() {
 
   const fetchRoles = async () => {
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/roles`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
@@ -82,7 +99,7 @@ export default function UserManagement() {
     setSuccess('')
 
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       const payload = {
         username: formData.username,
         email: formData.email,
@@ -108,7 +125,7 @@ export default function UserManagement() {
     if (!confirm('Are you sure you want to delete this user?')) return
 
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
@@ -123,7 +140,7 @@ export default function UserManagement() {
   const handleToggleStatus = async (user: User) => {
     try {
       setActionLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${user.id}/toggle-status`, {}, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
@@ -142,7 +159,7 @@ export default function UserManagement() {
     if (!selectedUser) return
     try {
       setActionLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}/assign-role`, { role_id: roleId }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
@@ -171,7 +188,7 @@ export default function UserManagement() {
     }
     try {
       setActionLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       await axios.post(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}/reset-password`, { new_password: newPassword }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true
@@ -195,7 +212,7 @@ export default function UserManagement() {
     if (!selectedUser) return
     try {
       setActionLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1] || localStorage.getItem('adminToken')
+      const token = localStorage.getItem('adminToken')
       await axios.put(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/users/${selectedUser.id}`, { email: selectedUser.email }, {
         headers: { Authorization: `Bearer ${token}` },
         withCredentials: true

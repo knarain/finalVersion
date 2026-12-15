@@ -35,6 +35,7 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
 
   const fetchImages = async (page: number = 1) => {
     try {
+      setError('')
       setLoading(true)
       const res = await axios.get(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/admin/albums/${albumId}/images?page=${page}&page_size=12`,
@@ -47,11 +48,12 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
       
       if (res.data.results) {
         setImages(res.data.results.data || [])
+        const pagination = res.data.results.pagination
         setPagination({
-          total: res.data.results.total,
-          totalPages: res.data.results.totalPages,
-          currentPage: res.data.results.currentPage,
-          pageSize: res.data.results.pageSize,
+          total: pagination?.total_items ?? res.data.results.total,
+          totalPages: pagination?.total_pages ?? res.data.results.totalPages,
+          currentPage: pagination?.page_number ?? res.data.results.currentPage,
+          pageSize: pagination?.page_size ?? res.data.results.pageSize,
         })
         setCurrentPage(page)
       }

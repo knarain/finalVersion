@@ -3,16 +3,16 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronDown, Menu, X } from 'lucide-react'
+import { ChevronDown, Folder } from 'lucide-react'
 import { getMenuStructure, MenuModule } from '@/lib/permission-service'
 
-interface Module {
-  id: number
-  name: string
-  icon: string
-  url: string
-  permissions: number[]
-  sub_module_info?: MenuModule[]
+type MenuEntry = MenuModule & {module_info?: MenuModule}
+
+function menuItems(entries: MenuEntry[]): MenuModule[] {
+  return entries.map(entry => {
+    const item = entry.module_info ?? entry
+    return {...item, sub_module_info:entry.sub_module_info ?? item.sub_module_info ?? []}
+  }).filter(item => item.url || item.sub_module_info.length)
 }
 
 const iconMap: Record<string, React.ComponentType<any>> = {
@@ -31,11 +31,10 @@ const iconMap: Record<string, React.ComponentType<any>> = {
 
 const getIcon = (iconName: string) => {
   const IconComponent = iconMap[iconName]
-  return IconComponent ? <IconComponent /> : null
+  return IconComponent ? <IconComponent /> : <Folder size={18}/>
 }
 
 export default function AdminSidebar() {
-  const [isOpen, setIsOpen] = useState(true)
   const [expandedItems, setExpandedItems] = useState<number[]>([])
   const [modules, setModules] = useState<MenuModule[]>([])
   const [loading, setLoading] = useState(true)
@@ -56,12 +55,13 @@ export default function AdminSidebar() {
     try {
       const menuFromStorage = localStorage.getItem('menu')
       if (menuFromStorage) {
-        setModules(JSON.parse(menuFromStorage))
+        setModules(menuItems(JSON.parse(menuFromStorage)))
       } else {
         const roleIdCookie = document.cookie.split('; ').find(row => row.startsWith('roleId='))?.split('=')[1]
-        const roleId = roleIdCookie || '17'
+        const roleId = localStorage.getItem('roleId') || roleIdCookie
+        if (!roleId) return
         const data = await getMenuStructure(roleId)
-        setModules(data || [])
+        setModules(menuItems(data || []))
       }
     } catch (err) {
       console.error('Failed to load menu:', err)
@@ -69,6 +69,12 @@ export default function AdminSidebar() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    const parent = modules.find(item => item.sub_module_info?.some(child =>
+      child.url && pathname.startsWith(child.url)))
+    if (parent) setExpandedItems([parent.id])
+  }, [pathname, modules])
 
   const toggleSubMenu = (moduleId: number) => {
     setExpandedItems(prev =>
@@ -79,7 +85,9 @@ export default function AdminSidebar() {
   }
 
   const isActive = (url: string) => {
-    return pathname === url || pathname.startsWith(url + '/')
+    const path = pathname.replace(/\/$/, '')
+    const target = url?.replace(/\/$/, '')
+    return !!target && (path === target || (target !== '/admin' && path.startsWith(target + '/')))
   }
 
   if (loading) {
@@ -95,31 +103,17 @@ export default function AdminSidebar() {
   }
 
   return (
-    <>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 bg-gray-800 text-white p-2 rounded-md"
-      >
-        {isOpen ? <X size={24} /> : <Menu size={24} />}
-      </button>
-
-      <aside
-        className={`${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        } lg:translate-x-0 transition-transform duration-300 fixed lg:relative w-64 h-screen bg-gray-800 border-r border-gray-700 flex flex-col z-40 overflow-hidden`}
-      >
-        <div className="p-6 border-b border-gray-700 flex-shrink-0">
-          <h1 className="text-xl font-bold text-white">Admin Panel</h1>
-        </div>
-
+      <aside>
+        <div className="studio-name"><img src="/icon.svg" alt="" width="38" height="38"/>Rashmi Photography</div>
         <nav className="p-4 space-y-2 flex-1 overflow-y-auto">
+          {!modules.length && <Link href="/admin">Dashboard</Link>}
           {modules.map((module, index) => {
             return (
               <div key={`module-${module.id}-${index}`}>
                 {module.sub_module_info && module.sub_module_info.length > 0 ? (
                   <>
                     <button
-                      onClick={() => toggleSubMenu(module.id)}
+                      aria-expanded={expandedItems.includes(module.id)} onClick={() => toggleSubMenu(module.id)}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
                         isActive(module.url)
                           ? 'bg-blue-600 text-white'
@@ -176,12 +170,5 @@ export default function AdminSidebar() {
         </nav>
       </aside>
 
-      {isOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
-    </>
   )
 }

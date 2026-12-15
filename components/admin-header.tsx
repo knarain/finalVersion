@@ -2,19 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { User, LogOut } from 'lucide-react'
+import { useAccount } from './admin-shell'
+import { User, LogOut, PanelLeft, ChevronDown } from 'lucide-react'
 
-export default function AdminHeader() {
+export default function AdminHeader({title,toggle}: {title:string, toggle:()=>void}) {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const [username, setUsername] = useState('')
+  const {profile:{username}, logout} = useAccount()
   const profileRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
-
-  useEffect(() => {
-    // Get admin username from localStorage
-    const admin = localStorage.getItem('adminUsername')
-    setUsername(admin || 'Admin')
-  }, [])
 
   useEffect(() => {
     // Close dropdown when clicking outside
@@ -28,23 +23,19 @@ export default function AdminHeader() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminToken')
-    localStorage.removeItem('adminUsername')
-    router.push('/login')
-  }
-
   return (
-    <header className="bg-gray-800 border-b border-gray-700 px-6 py-4 flex items-center justify-end sticky top-0 z-30">
+    <header onKeyDown={e => {if(e.key==="Escape") setIsProfileOpen(false)}}>
+      <button onClick={toggle} aria-label="Toggle navigation"><PanelLeft size={20}/></button>
+      <nav aria-label="Breadcrumb"><a href="/admin/">Studio</a> / <strong>{title}</strong></nav>
       <div ref={profileRef} className="relative">
         <button
-          onClick={() => setIsProfileOpen(!isProfileOpen)}
+          aria-label="Account menu" aria-expanded={isProfileOpen} onClick={() => setIsProfileOpen(!isProfileOpen)}
           className="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-gray-200"
         >
           <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
             <User size={18} className="text-white" />
           </div>
-          <span className="text-sm font-medium">{username}</span>
+          <span className="text-sm font-medium">{username}</span><ChevronDown size={15}/>
         </button>
 
         {/* Profile Dropdown */}
@@ -68,7 +59,7 @@ export default function AdminHeader() {
               </button>
 
               <button
-                onClick={handleLogout}
+                onClick={logout}
                 className="w-full flex items-center gap-3 px-3 py-2 text-sm text-red-400 hover:bg-gray-600 rounded-lg transition-colors mt-1"
               >
                 <LogOut size={16} />

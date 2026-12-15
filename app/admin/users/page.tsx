@@ -36,7 +36,7 @@ export default function UsersPage() {
   const loadData = async () => {
     try {
       setLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       const [usersData, rolesData] = await Promise.all([
         getUsers(currentPage, 10, token || undefined),
         getActiveRoles(token || undefined),
@@ -55,7 +55,7 @@ export default function UsersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       if (editingId) {
         const updateData: any = {
           email: formData.email,
@@ -101,7 +101,7 @@ export default function UsersPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this user?')) return
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       await deleteUser(id, token || undefined)
       loadData()
     } catch (err) {
@@ -111,7 +111,7 @@ export default function UsersPage() {
 
   const handleToggleStatus = async (id: number) => {
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       await toggleUserStatus(id, token || undefined)
       loadData()
     } catch (err) {

@@ -25,6 +25,7 @@ export default function AdminLogin() {
   const router = useRouter();
 
   useEffect(() => {
+    if (new URLSearchParams(location.search).has("expired")) setError("Session expired. Please sign in again.");
     loadCaptcha();
   }, []);
 
@@ -47,7 +48,6 @@ export default function AdminLogin() {
         setCaptchaId(res.data.results.captcha_id);
         setCaptchaImage(res.data.results.captcha_image);
         setCaptchaText('');
-        setError('');
       }
     } catch (err) {
       setError('Failed to load CAPTCHA');
@@ -98,6 +98,7 @@ export default function AdminLogin() {
         document.cookie = `roleId=${roleId}; path=/; max-age=604800`;
         
         // Also store in localStorage for backup
+        localStorage.setItem('adminExpiresAt', String(Date.now() + 604800000));
         localStorage.setItem('adminToken', token);
         localStorage.setItem('adminUsername', res.data.results.admin.username);
         localStorage.setItem('roleId', roleId);
@@ -122,7 +123,6 @@ export default function AdminLogin() {
         loadCaptcha();
       }
     } catch (err: any) {
-      console.error('Login error:', err);
       const errorData = err.response?.data;
       const errorMsg = errorData?.message || err.message || 'Login failed. Please try again.';
       const attempts = errorData?.results?.attempts_left ?? attemptsLeft;

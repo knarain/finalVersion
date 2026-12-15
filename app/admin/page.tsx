@@ -38,15 +38,17 @@ export default function DashboardPage() {
   }, [])
 
   const fetchDashboardData = async () => {
+    setError("")
+    setLoading(true)
     try {
       const token = localStorage.getItem('adminToken')
       const analyticsRes = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/dashboard/analytics`, {
         headers: { Authorization: `Bearer ${token}` }
       })
 
+      if (!analyticsRes.data.results) throw new Error("Missing dashboard data")
       setStats(analyticsRes.data.results)
     } catch (err) {
-      console.error(err)
       setError("Failed to fetch dashboard data")
     } finally {
       setLoading(false)
@@ -75,10 +77,10 @@ export default function DashboardPage() {
       </div>
 
       {error && (
-        <div className="bg-red-900 text-red-200 p-4 rounded-lg mb-6 border border-red-700">{error}</div>
+        <div className="bg-red-900 text-red-200 p-4 rounded-lg mb-6 border border-red-700">{error} <button className="underline" onClick={fetchDashboardData}>Try again</button></div>
       )}
 
-      {loading ? (
+      {error ? null : loading ? (
         <div className="text-center py-12">
           <p className="text-gray-400">Loading analytics...</p>
         </div>
@@ -129,7 +131,7 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold mb-4 text-white">Dashboard Summary</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-                <h3 className="text-lg font-semibold text-white mb-4">System Health</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">Album and user totals</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-400">Total Albums</span>
@@ -146,7 +148,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-                <h3 className="text-lg font-semibold text-white mb-4">Recent Activity</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">Studio totals</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-400">Total Enquiries</span>

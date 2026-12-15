@@ -13,6 +13,7 @@ interface Task {
 }
 
 export default function Tasks() {
+  const [error, setError] = useState("")
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [newTask, setNewTask] = useState({ date: '', task: '' })
@@ -23,6 +24,7 @@ export default function Tasks() {
   }, [])
 
   const fetchTasks = async () => {
+    setError("")
     try {
       const token = localStorage.getItem('adminToken')
       const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/tasks`, {
@@ -30,7 +32,7 @@ export default function Tasks() {
       })
       setTasks(res.data.results?.data || [])
     } catch (err) {
-      console.error('Failed to fetch tasks:', err)
+      setError("Failed to fetch tasks.")
     } finally {
       setLoading(false)
     }
@@ -49,7 +51,7 @@ export default function Tasks() {
       
       fetchTasks()
     } catch (err) {
-      console.error('Failed to update task:', err)
+      setError("Failed to update task.")
     }
   }
 
@@ -68,11 +70,12 @@ export default function Tasks() {
       setShowForm(false)
       fetchTasks()
     } catch (err) {
-      console.error('Failed to create task:', err)
+      setError("Failed to create task.")
     }
   }
 
   const handleDeleteTask = async (id: number) => {
+    if (!window.confirm("Delete this task?")) return
     try {
       const token = localStorage.getItem('adminToken')
       await axios.delete(
@@ -81,7 +84,7 @@ export default function Tasks() {
       )
       fetchTasks()
     } catch (err) {
-      console.error('Failed to delete task:', err)
+      setError("Failed to delete task.")
     }
   }
 
@@ -99,6 +102,7 @@ export default function Tasks() {
         </button>
       </div>
 
+      {error && <p role="alert">{error} <button onClick={fetchTasks}>Reload tasks</button></p>}
       {showForm && (
         <div className="bg-gray-800 p-6 rounded-lg mb-6 border border-gray-700">
           <div className="grid grid-cols-2 gap-4 mb-4">

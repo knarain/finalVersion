@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { Menu, X } from "lucide-react"
+import { adminToken, clearAdminSession } from "@/lib/admin-session"
 import { useRouter } from 'next/navigation'
 
 export function Navigation() {
@@ -14,10 +15,11 @@ export function Navigation() {
     // Check if user is logged in
     const token = localStorage.getItem('token')
     const user = localStorage.getItem('user')
-    setIsLoggedIn(!!token && !!user)
+    setIsLoggedIn(!!adminToken() || (!!token && !!user))
   }, [])
 
   const handleLogout = () => {
+    clearAdminSession()
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     setIsLoggedIn(false)

@@ -20,7 +20,7 @@ export default function RolesPage() {
   const loadRoles = async () => {
     try {
       setLoading(true)
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       const data = await getRoles(token || undefined)
       setRoles(data)
       setError('')
@@ -35,7 +35,7 @@ export default function RolesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       if (editingId) {
         await updateRole(editingId, formData, token || undefined)
       } else {
@@ -59,7 +59,7 @@ export default function RolesPage() {
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this role?')) return
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       await deleteRole(id, token || undefined)
       loadRoles()
     } catch (err) {
@@ -69,7 +69,7 @@ export default function RolesPage() {
 
   const handleToggleStatus = async (id: number) => {
     try {
-      const token = document.cookie.split('; ').find(row => row.startsWith('adminToken='))?.split('=')[1]
+      const token = localStorage.getItem('adminToken')
       await toggleRoleStatus(id, token || undefined)
       loadRoles()
     } catch (err) {
