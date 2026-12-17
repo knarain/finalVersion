@@ -86,7 +86,7 @@ export function Hero() {
     {slides.map((url,i)=><div key={url+i} className={"frame frame-"+i+(i===slide?" current":"")} aria-hidden={slide!==i}>
       {[slide,(slide+1)%slides.length,(slide-1+slides.length)%slides.length].includes(i) && <img src={url} alt={"Public wedding and celebration photography by Rashmi Photography, photograph " + (i+1)} width="1920" height="1080" loading={i===slide?"eager":"lazy"} fetchPriority={i===slide?"high":"low"}/>}
     </div>)}
-    <h1 className="sr-only">Wedding Photographers in Hyderabad ? Rashmi Photography</h1>
+    <h1 className="sr-only">Wedding Photographers in Hyderabad - Rashmi Photography</h1>
     {slides.length > 1 && <div className="controls">
       <button aria-label="Previous photograph" onClick={()=>move(-1)}><ChevronLeft/></button>
       {String(slide+1).padStart(2,"0")} <span key={slide} className="progress"/> {String(slides.length).padStart(2,"0")}
