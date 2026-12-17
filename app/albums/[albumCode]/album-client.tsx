@@ -331,7 +331,7 @@ export default function AlbumClient() {
           {images.map((image, index) => (
             <button onClick={()=>setActive(image.id)}
               key={image.id}
-              style={view==="full"?{aspectRatio:ratios[image.id]||"2 / 3"}:undefined}
+              style={{aspectRatio:ratios[image.id]||"2 / 3"}}
               className="album-photo bg-gray-800 rounded-lg overflow-hidden cursor-pointer group relative"
             >
               <img loading="lazy"

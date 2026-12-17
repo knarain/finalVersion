@@ -455,3 +455,13 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
  .album-promotion {align-items:flex-start;flex-direction:column;padding:16px}
  .album-promotion a {justify-content:center;width:100%}
 }
+
+/* Masonry columns preserve complete photos at their natural proportions. */
+.client-album .album-photo-grid.compact-view {display:block;column-count:6;column-gap:6px}
+.client-album .album-photo {min-width:0;background:transparent;border:0;border-radius:0}
+.client-album .compact-view .album-photo {display:block;width:100%;margin:0 0 6px;break-inside:avoid;page-break-inside:avoid}
+@media(max-width:1000px){.client-album .album-photo-grid.compact-view {column-count:4}}
+@media(max-width:760px){
+ .client-album .album-photo-grid.compact-view {column-count:3;column-gap:4px}
+ .client-album .compact-view .album-photo {margin-bottom:4px}
+}
