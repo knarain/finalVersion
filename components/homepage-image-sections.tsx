@@ -12,9 +12,12 @@ function config() {
   if (!token) throw new Error("Please sign in again.")
   return {headers:{Authorization:"Bearer "+token},withCredentials:true}
 }
-function failure(error:unknown) {
+function failure(error:unknown, source: "sections" | "library" = "sections") {
   if (axios.isAxiosError(error)) {
-    if ([404,503].includes(error.response?.status ?? 0)) return "Section controls need the homepage image backend module and migration. Existing image uploads still work."
+    if (error.response?.status === 404) return source === "library"
+      ? "The public image library API is unavailable. Restore the existing Hero Images routes and service on this server."
+      : "The section image API is unavailable. Install the homepage image backend module."
+    if (error.response?.status === 503) return "The image service is unavailable. Check the server dependencies and diagnostics."
     return error.response?.data?.message || "Unable to reach the section image service."
   }
   return error instanceof Error?error.message:"Unable to load photographs."
@@ -31,10 +34,12 @@ export function HomepageImageSections() {
   const [notice,setNotice]=useState("")
   const load=useCallback(async()=>{
     setBusy(true);setError("")
+    let source: "sections" | "library" = "sections"
     try {
       const settings=await axios.get(adminApi+"/homepage-images",config())
       if (!settings.data.results?.sections || !Number.isInteger(settings.data.results.revision)) throw new Error("Invalid section response.")
       for (const key of Object.keys(sections)) if (!Array.isArray(settings.data.results.sections[key])) throw new Error("Invalid section response.")
+      source = "library"
       const photos:HeroImage[]=[]
       let totalPages=1
       for (let page=1;page<=totalPages;page++) {
@@ -46,7 +51,7 @@ export function HomepageImageSections() {
       }
       setLibrary(photos);setAssigned(settings.data.results.sections);setRevision(settings.data.results.revision)
       setLoaded(true);setDirty(false)
-    } catch(err){setLoaded(false);setError(failure(err))} finally{setBusy(false)}
+    } catch(err){setLoaded(false);setError(failure(err,source))} finally{setBusy(false)}
   },[])
   useEffect(()=>{load()},[load])
   // Refresh the library after uploads/visibility changes, preserving pending placement edits.
