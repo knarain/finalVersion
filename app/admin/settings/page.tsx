@@ -2,6 +2,7 @@
 
 import {useRef, useState, type FormEvent} from "react"
 import axios from "axios"
+import {GallerySettings} from "@/components/gallery-settings"
 import {UserRound, ShieldCheck, KeyRound, Mail, Check, AlertCircle} from "lucide-react"
 import {adminApi, parseProfile, useAccount} from "@/components/admin-shell"
 import {adminToken} from "@/lib/admin-session"
@@ -10,6 +11,7 @@ const sections = [
   {label:"Profile Details", icon:UserRound},
   {label:"Security", icon:ShieldCheck},
   {label:"Two-Factor Authentication", icon:KeyRound},
+  {label:"Gallery", icon:UserRound},
 ]
 
 export default function SettingsPage() {
@@ -74,6 +76,7 @@ export default function SettingsPage() {
         <h2>{sections[section].label}</h2>
         {error && <p role="alert"><AlertCircle size={18}/>{error}</p>}
         {notice && <button className="account-toast" role="status" onClick={()=>notify("")}><Check size={18}/>{notice}</button>}
+        {section===3 && <GallerySettings/>}
         {section===0 && <form onSubmit={save}>
           <div className="identity">
             <strong>{profile.username.slice(0,1).toUpperCase()}</strong>

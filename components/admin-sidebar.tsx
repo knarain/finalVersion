@@ -59,6 +59,10 @@ export default function AdminSidebar() {
   const hasHomepageImages = modules.some(item => item.url === homepageImagesUrl ||
     item.sub_module_info?.some(child => child.url === homepageImagesUrl))
 
+  const gallerySettingsUrl="/admin/settings/gallery"
+  const hasGallerySettings=modules.some(item=>item.url===gallerySettingsUrl||item.sub_module_info?.some(child=>child.url===gallerySettingsUrl))
+  const settingsGroup=modules.find(item=>item.sub_module_info?.length&&(item.url==="/admin/settings"||item.name.toLowerCase()==="settings"))
+
   useEffect(() => {
     fetchMenuStructure()
     
@@ -91,9 +95,9 @@ export default function AdminSidebar() {
 
   useEffect(() => {
     const parent = modules.find(item => item.sub_module_info?.some(child =>
-      child.url && pathname.startsWith(child.url)))
+      child.url && pathname.startsWith(child.url))) || (pathname.startsWith(gallerySettingsUrl)?settingsGroup:undefined)
     if (parent) setExpandedItems([parent.id])
-  }, [pathname, modules])
+  }, [pathname, modules, settingsGroup])
 
   const toggleSubMenu = (moduleId: number) => {
     setExpandedItems(prev =>
@@ -141,7 +145,7 @@ export default function AdminSidebar() {
                     >
                       <div className="flex items-center gap-3">
                         {getIcon(module.icon)}
-                        <span className="font-medium">{module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
+                        <span className="font-medium">{module.url === gallerySettingsUrl ? "Gallery Settings" : module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
                       </div>
                       <ChevronDown
                         size={18}
@@ -164,9 +168,14 @@ export default function AdminSidebar() {
                             }`}
                           >
                             {getIcon(subModule.icon)}
-                            <span>{subModule.url === homepageImagesUrl ? "Homepage Images" : subModule.name}</span>
+                            <span>{subModule.url === gallerySettingsUrl ? "Gallery Settings" : subModule.url === homepageImagesUrl ? "Homepage Images" : subModule.name}</span>
                           </Link>
                         ))}
+                        {module===settingsGroup&&!hasGallerySettings&&<Link href={gallerySettingsUrl}
+                          aria-current={isActive(gallerySettingsUrl)?"page":undefined}
+                          className={isActive(gallerySettingsUrl)?"bg-blue-500 text-white":"text-gray-400 hover:text-gray-200 hover:bg-gray-700"}>
+                          {getIcon("Image")}<span>Gallery Settings</span>
+                        </Link>}
                       </div>
                     )}
                   </>
@@ -180,12 +189,17 @@ export default function AdminSidebar() {
                     }`}
                   >
                     {getIcon(module.icon)}
-                    <span className="font-medium">{module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
+                    <span className="font-medium">{module.url === gallerySettingsUrl ? "Gallery Settings" : module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
                   </Link>
                 )}
               </div>
             )
           })}
+          {!settingsGroup&&!hasGallerySettings&&<Link href={gallerySettingsUrl}
+            aria-current={isActive(gallerySettingsUrl)?"page":undefined}
+            className={isActive(gallerySettingsUrl)?"bg-blue-600 text-white":"text-gray-300 hover:bg-gray-700"}>
+            {getIcon("Image")}<span>Gallery Settings</span>
+          </Link>}
           {!hasHomepageImages && <Link href={homepageImagesUrl}
             aria-current={isActive(homepageImagesUrl) ? "page" : undefined}
             className={isActive(homepageImagesUrl) ? "bg-blue-600 text-white" : "text-gray-300 hover:bg-gray-700"}>
