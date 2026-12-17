@@ -328,14 +328,16 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
  .studio {--header-height:90px}
  .studio .mast {height:90px;padding-inline:6vw}
  .studio .mast .brand,.studio .mast.solid .brand {font-size:2.45rem}
- .studio #home {height:100svh;min-height:720px;padding:100px 6vw 90px}
- .studio #home .frame img {object-fit:contain;object-position:50% 32%;background:#191917}
+ .studio #home {height:100svh;min-height:0;padding:0}
+ .studio #home .frame img {object-fit:cover;object-position:50% 35%;background:transparent}
  .studio #home:after {background:linear-gradient(#19191740,transparent 24%,transparent 82%,#19191766)}
  .studio #home .creative-headline {font-size:clamp(40px,10vw,62px);margin:16px 0}
  .studio #home .hero-copy {max-width:100%}
  .studio #home p {font-size:14px}
  .studio #home .actions {gap:20px;flex-wrap:wrap}
- .studio #home .controls {left:5vw;right:auto}
+ .studio #home .controls {left:50%;right:auto;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));gap:4px;max-width:calc(100% - 24px);white-space:nowrap}
+ .studio #home .down {right:calc(50% - 22px);bottom:calc(88px + env(safe-area-inset-bottom))}
+ .studio .mast .compact {gap:8px}
  .studio .service-stories {grid-template-columns:1fr;gap:48px;margin-top:36px}
  .studio .service-photo {aspect-ratio:4/3}
  .studio .corporate-note {aspect-ratio:4/3}
@@ -411,3 +413,10 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
 
 .studio .service-stories:not(:has(img)) .corporate-note {display:none}
 .studio .service-stories:not(:has(img)) article {border-top:1px solid var(--champagne);padding-top:24px}
+
+@media(max-width:1050px) and (max-height:500px){
+ .studio #home {height:100svh;min-height:0}
+ .studio .mast {height:76px}
+ .studio #home .controls {bottom:12px}
+ .studio #home .down {display:none}
+}
