@@ -4,6 +4,8 @@ import type { Metadata } from "next"
 import { GeistSans } from "geist/font/sans"
 import { GeistMono } from "geist/font/mono"
 import "./globals.css"
+import "./cookies.css"
+import {CookieNotice} from "@/components/cookie-settings"
 
 export const metadata: Metadata = {
   manifest: "/manifest-rashmi-v2.json",
@@ -34,7 +36,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#191917" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </head>
-      <body className={`font-Morgan ${GeistSans.variable} ${GeistMono.variable} dark antialiased`}>{children}</body>
+      <body className={`font-Morgan ${GeistSans.variable} ${GeistMono.variable} dark antialiased`}>{children}<CookieNotice/></body>
     </html>
   )
 }

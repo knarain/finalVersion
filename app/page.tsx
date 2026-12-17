@@ -1,3 +1,4 @@
+import {CookieSettingsLink} from "@/components/cookie-settings"
 import {business, site, serialize, seo, homeTitle, homeDescription} from "@/lib/seo"
 import {SeoLinks} from "@/components/seo-links"
 import { Navigation } from "@/components/navigation"
@@ -84,7 +85,6 @@ export default function HomePage() {
         <p>Thoughtfully curated experiences for your most meaningful celebrations.</p>
         <PackagesGrid />
       </section>
-      <SeoLinks/>
       <section className="spread" id="contact">
         <div><span className="eyebrow">Enquiries</span>
           <h2>Let’s Create<br/>Something <em>Beautiful.</em></h2>
@@ -101,7 +101,8 @@ export default function HomePage() {
         <a key={label} href={label === "Gallery" ? "/#gallery" : "#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
       <ContactLinks/>
       <SeoLinks compact/>
-      <small>&copy; {new Date().getFullYear()} Rashmi Photography. All rights reserved.</small>
+      <div className="cookie-footer-links"><a href="/privacy-policy/">Privacy Policy</a><a href="/cookie-policy/">Cookie Policy</a><CookieSettingsLink/></div>
+      <small>&copy; {new Date().getFullYear()} Rashmi Photography. All rights reserved.<span className="developer-credit">Designed &amp; Developed by <a href="https://rashmitechnologies.com/" target="_blank" rel="noopener noreferrer">Rashmi Technologies</a></span></small>
     </footer>
     <BackToTop/>
   </div></HomepageImages>
