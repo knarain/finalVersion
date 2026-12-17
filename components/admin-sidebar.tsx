@@ -55,6 +55,9 @@ export default function AdminSidebar() {
   const [modules, setModules] = useState<MenuModule[]>([])
   const [loading, setLoading] = useState(true)
   const pathname = usePathname()
+  const homepageImagesUrl = "/admin/hero-images"
+  const hasHomepageImages = modules.some(item => item.url === homepageImagesUrl ||
+    item.sub_module_info?.some(child => child.url === homepageImagesUrl))
 
   useEffect(() => {
     fetchMenuStructure()
@@ -138,7 +141,7 @@ export default function AdminSidebar() {
                     >
                       <div className="flex items-center gap-3">
                         {getIcon(module.icon)}
-                        <span className="font-medium">{module.name}</span>
+                        <span className="font-medium">{module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
                       </div>
                       <ChevronDown
                         size={18}
@@ -161,7 +164,7 @@ export default function AdminSidebar() {
                             }`}
                           >
                             {getIcon(subModule.icon)}
-                            <span>{subModule.name}</span>
+                            <span>{subModule.url === homepageImagesUrl ? "Homepage Images" : subModule.name}</span>
                           </Link>
                         ))}
                       </div>
@@ -177,12 +180,17 @@ export default function AdminSidebar() {
                     }`}
                   >
                     {getIcon(module.icon)}
-                    <span className="font-medium">{module.name}</span>
+                    <span className="font-medium">{module.url === homepageImagesUrl ? "Homepage Images" : module.name}</span>
                   </Link>
                 )}
               </div>
             )
           })}
+          {!hasHomepageImages && <Link href={homepageImagesUrl}
+            aria-current={isActive(homepageImagesUrl) ? "page" : undefined}
+            className={isActive(homepageImagesUrl) ? "bg-blue-600 text-white" : "text-gray-300 hover:bg-gray-700"}>
+            {getIcon("Image")}<span className="font-medium">Homepage Images</span>
+          </Link>}
         </nav>
       </aside>
 

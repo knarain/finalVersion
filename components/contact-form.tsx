@@ -230,9 +230,10 @@ export function ContactForm() {
         <Button
           type="submit"
           disabled={submissionState.isSubmitting}
+          aria-busy={submissionState.isSubmitting}
           className="w-full bg-amber-400 text-black hover:bg-amber-300 font-semibold py-3 rounded-full transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {submissionState.isSubmitting ? "Sending..." : "Send Message"}
+          {submissionState.isSubmitting ? <span className="sending-state" role="status"><span className="sending-spinner" aria-hidden="true"/>Sending...</span> : "Send Message"}
         </Button>
       </form>
     </div>

@@ -1,6 +1,8 @@
 "use client"
 
 import axios from "axios"
+import {preparePhoto} from "@/lib/upload-images"
+import {HomepageImageSections} from "@/components/homepage-image-sections"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { adminApi } from "@/components/admin-shell"
 import { adminToken } from "@/lib/admin-session"
@@ -64,13 +66,17 @@ export default function HeroImages() {
     return () => controller.abort()
   }, [load])
 
-  async function change(action: () => Promise<unknown>, success: string, deleting = false) {
+  async function change(action: () => Promise<unknown>, success: string, deleting = false, newUpload = false) {
     if (busy || loading) return
     setBusy(true)
     setNotice("")
     setError("")
     try {
-      await action()
+      const response = await action() as {data?:{results?:{id?:number}}}
+      window.dispatchEvent(newUpload
+        ? new CustomEvent("homepage-images-updated",{detail:{source:"upload",id:response?.data?.results?.id}})
+        : new Event("homepage-images-updated"))
+      try { localStorage.setItem("homepage-images-updated", String(Date.now())) } catch { /* Public pages also refresh on focus. */ }
       setNotice(success)
       edit(null)
       form.current?.reset()
@@ -88,17 +94,21 @@ export default function HeroImages() {
     const fields = new FormData(event.currentTarget)
     const file = fields.get("image") as File
     change(async () => {
+      if (!editing) window.dispatchEvent(new Event("homepage-image-upload-start"))
       const body = {
-        image: file.size ? await encode(file) : undefined,
+        image: file.size ? await encode(await preparePhoto(file, () => {})) : undefined,
         display_order: fields.get("order") === "" ? undefined : Number(fields.get("order")),
         is_active: fields.has("active") ? 1 : 0
       }
       return editing ? axios.put(endpoint + "/" + editing.id, body, config()) : axios.post(endpoint, body, config())
-    }, editing ? "Photograph updated." : "Photograph uploaded.")
+    }, editing ? "Photograph updated." : "Photograph uploaded.", false, !editing)
   }
 
   return <div className="space-y-6">
-    <h1>Hero Images</h1>
+    <h1>Homepage Images</h1>
+    <HomepageImageSections/>
+    <h2>Public image library</h2>
+    <p>Upload, replace, hide or delete public photographs here. Select their page sections above.</p>
     <form ref={form} key={editing?.id ?? "new"} onSubmit={save} className="bg-gray-800 rounded-lg p-5 space-y-4">
       <h2>{editing ? "Edit photograph" : "Add photograph"}</h2>
       <fieldset disabled={busy || loading} className="flex flex-wrap items-end gap-5">
@@ -109,23 +119,23 @@ export default function HeroImages() {
           <input type="number" name="order" min="0" step="1" placeholder="Automatic" defaultValue={editing?.displayOrder}/>
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={editing?.isActive ?? true}/>Visible</label>
-        <button className="bg-yellow-500 px-4 py-2 rounded" type="submit">{editing ? "Save changes" : "Upload"}</button>
+        <button className="bg-yellow-500 px-4 py-2 rounded" type="submit">{busy ? "Working..." : editing ? "Save changes" : "Upload"}</button>
         {editing && <button type="button" onClick={() => edit(null)}>Cancel</button>}
       </fieldset>
     </form>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error} <button disabled={busy} onClick={() => load()}>Retry</button></p>}
-    {loading ? <p>Loading photographs…</p> : !error && !rows.length && <p>No hero photographs yet.</p>}
+    {loading ? <p>Loading photographs…</p> : !error && !rows.length && <p>No homepage photographs yet. Upload your first public photograph above.</p>}
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {rows.map(row => <article key={row.id} className="bg-gray-800 rounded-lg overflow-hidden">
-        <img src={heroUrl(row.imageUrl)} alt={"Hero photograph " + row.id} className="w-full aspect-video object-cover"/>
+        <img src={heroUrl(row.imageUrl)} alt={"Hero photograph " + row.id} className="homepage-library-preview w-full aspect-video object-contain"/>
         <div className="p-4 space-y-3">
           <p>Order {row.displayOrder} · {row.isActive ? "Visible" : "Hidden"}</p>
           <fieldset disabled={busy || loading} className="flex gap-4 flex-wrap">
             <button onClick={() => { edit(row); form.current?.scrollIntoView({block:"center"}) }}>Edit</button>
             <button onClick={() => change(() => axios.patch(endpoint + "/" + row.id + "/status", {}, config()), "Visibility updated.")}>{row.isActive ? "Hide" : "Show"}</button>
             <button className="text-red-700" onClick={() => {
-              if (confirm("Permanently delete this hero photograph?")) change(() => axios.delete(endpoint + "/" + row.id, config()), "Photograph deleted.", true)
+              if (confirm("Permanently delete this photograph from the shared homepage collection?")) change(() => axios.delete(endpoint + "/" + row.id, config()), "Photograph deleted.", true)
             }}>Delete</button>
           </fieldset>
         </div>

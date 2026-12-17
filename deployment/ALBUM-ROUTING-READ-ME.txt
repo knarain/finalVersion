@@ -1,0 +1,24 @@
+Confirmed staging album routing issue
+Live GET /albums/rsp0e3b3025c636 and its trailing-slash variant returned 200
+with the public homepage. /albums/viewer-shell/index.html returned the existing
+Next.js album viewer. /albums/index.html returned homepage HTML and must not
+be used as the rewrite target.
+
+Insert album-routing.apache.conf inside the existing staging .htaccess rewrite
+block after backend/API exclusions and before the generic homepage fallback.
+Keep existing redirects, headers, caching, compression and noindex rules.
+Staging path: public_html/staging/.htaccess. Do not overwrite the complete file.
+The deployment workflow excludes .htaccess; a frontend push will not install
+this server correction. No deployment workflow was changed.
+
+Actual Apache 2.4.58 tests against the generated static export passed for:
+- Direct URL, trailing slash, query string and arbitrary new album code.
+- Browser refresh and opening a new tab render Album Gallery, not homepage.
+- Viewer fetch uses the real code from the address bar.
+- Mocked protected album API still prompts for album authentication.
+- Existing static admin route and root homepage remain available.
+- Backend/API exclusions do not fall through to the homepage.
+No backend source or authentication behavior was changed.
+The local Apache fixture used a temporary configuration and was stopped.
+Staging .htaccess has NOT been edited. After applying its rule, repeat the
+actual shared-link and protected-album checks on staging.

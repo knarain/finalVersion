@@ -5,7 +5,7 @@ import { Gallery } from "@/components/gallery"
 import { PackagesGrid } from "@/components/packages-grid"
 import { ContactForm } from "@/components/contact-form"
 import { BackToTop } from "@/components/back-to-top"
-import { Hero, Photo, Statistics } from "@/components/editorial"
+import { Hero, ManagedPhoto as Photo, HomepageImages, Statistics } from "@/components/editorial"
 import { Instagram, Facebook, Youtube, MessageCircle } from "lucide-react"
 
 function SocialLinks() {
@@ -27,7 +27,7 @@ function ContactLinks() {
 }
 
 export default function HomePage() {
-  return <div className="studio">
+  return <HomepageImages><div className="studio">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html: serialize({
       "@context": "https://schema.org", "@graph": [business, {
         "@type": "WebSite", "@id": site + "/#website", url: site + "/",
@@ -37,8 +37,19 @@ export default function HomePage() {
     <Navigation />
     <main>
       <Hero />
-      <section className="spread intro">
-        <div className="pair"><Photo index={1}/><Photo index={2}/></div>
+      <section className="chapter photography-services" id="services" aria-labelledby="services-heading">
+        <span className="eyebrow">The people. The feeling. The photograph.</span>
+        <h2 id="services-heading">A little of life, <em>kept forever.</em></h2>
+        <p>From celebrations to portraits and the people behind your business.</p>
+        <div className="service-stories">
+          <article><a className="service-photo" href="https://wa.me/919705997571?text=I%20would%20like%20to%20enquire%20about%20wedding%20photography"><Photo section="weddings"/></a><span className="eyebrow">01 / Celebrations</span><h3>Weddings</h3><p>The rituals, the quiet moments, and everyone you love.</p><a className="ink" href="https://wa.me/919705997571?text=I%20would%20like%20to%20enquire%20about%20wedding%20photography">Enquire about weddings</a></article>
+          <article><a className="service-photo portrait-detail" href="https://wa.me/919705997571?text=I%20would%20like%20to%20enquire%20about%20portrait%20photography"><Photo section="portraits"/></a><span className="eyebrow">02 / People</span><h3>Portraits</h3><p>Photographs that feel comfortable, personal, and like you.</p><a className="ink" href="https://wa.me/919705997571?text=I%20would%20like%20to%20enquire%20about%20portrait%20photography">Enquire about portraits</a></article>
+          <article className="service-corporate"><div className="service-photo optional-corporate-photo"><Photo section="corporate"/></div><div className="corporate-note"><span className="eyebrow">03 / Perspective</span><span>People.<br/>Purpose.<br/><em>Presence.</em></span></div><h3>Corporate Photography</h3><p>Talk to us about portraits, teams, and your next business event.</p><a className="ink" href="https://wa.me/919705997571?text=I%20would%20like%20to%20enquire%20about%20corporate%20photography">Discuss your brief</a></article>
+        </div>
+        <div className="client-gallery-signpost"><div><span className="eyebrow">Already part of the story?</span><h3>Your photographs are waiting.</h3></div><a className="paper" href="/#gallery">Open Client Gallery <span aria-hidden="true">&#8599;</span></a></div>
+      </section>
+      <section className="spread intro optional-photo-spread">
+        <div className="pair"><Photo section="intro" index={0}/><Photo section="intro" index={1}/></div>
         <div><span className="eyebrow">Rashmi Photography</span>
           <h2>Every Frame<br/>Has a <em>Story.</em></h2>
           <p>Based in Hyderabad, Rashmi Photography captures weddings, engagements, pre-wedding celebrations and family milestones through candid photography, traditional photography and cinematic storytelling.</p>
@@ -46,8 +57,8 @@ export default function HomePage() {
           <a className="ink" href="/#about">Meet the artist</a>
         </div>
       </section>
-      <section className="spread" id="about">
-        <Photo index={3}/>
+      <section className="spread optional-photo-spread" id="about">
+        <Photo section="about"/>
         <div><span className="eyebrow">The artist behind the lens</span>
           <h2>Hello, I’m <em>Rohan.</em></h2>
           <p>I'm a passionate photographer based in Hyderabad, India, driven by an endless fascination with light, emotion, and human stories. Through my lens, I seek to capture not just moments—but the essence of people, places, and experiences that make them timeless. Every photograph is an opportunity to turn everyday life into a piece of art that resonates long after it’s seen.</p>
@@ -60,11 +71,11 @@ export default function HomePage() {
       <section className="chapter" id="portfolio">
         <h2>Stories We’ve <em>Captured</em></h2>
         <p>A collection of moments, emotions and memories.</p>
-        <div className="portfolio">{[2,0,4,1].map(i => <Photo key={i} index={i}/>)}</div>
+        <div className="portfolio">{[0,1,2,3,4,5,6,7,8,9,10,11].map(i => <Photo key={i} section="portfolio" index={i}/>)}</div>
         <Gallery />
       </section>
       <aside className="interlude">
-        <Photo index={3}/>
+        <Photo section="quote"/>
         <blockquote>Some moments last a lifetime.<br/>Others deserve to be captured.</blockquote>
         <a className="ink" href="/#contact">Tell us your story</a>
       </aside>
@@ -88,10 +99,10 @@ export default function HomePage() {
       <p>Capturing Happiness, one frame at a time.</p></div>
       <nav>{["Home","About","Gallery","Packages","Contact"].map(label =>
         <a key={label} href={label === "Gallery" ? "/#gallery" : "#"+label.toLowerCase()}>{label}</a>)}<a href="/login">Client Login</a></nav>
-      <SeoLinks compact/>
       <ContactLinks/>
+      <SeoLinks compact/>
       <small>&copy; {new Date().getFullYear()} Rashmi Photography. All rights reserved.</small>
     </footer>
     <BackToTop/>
-  </div>
+  </div></HomepageImages>
 }

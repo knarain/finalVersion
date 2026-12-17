@@ -3,7 +3,7 @@
 import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react'
 import { Check } from "lucide-react"
-import { Photo } from "./editorial"
+import { ManagedPhoto as Photo } from "./editorial"
 import axios from 'axios'
 import { Details } from "./studio-dialog"
 
@@ -77,7 +77,6 @@ export function PackagesGrid() {
 
   const tiers = packages.filter(item => item.category === active)
   const events = eventNames(active)
-  const photos = /wedding/i.test(active) ? [1, 2, 0, 3] : [4, 3, 1, 0]
   const services = Array.from(new Set(tiers.flatMap(item => item.features)))
 
   return <>
@@ -96,7 +95,7 @@ export function PackagesGrid() {
         {tiers.map((item, index) => (
           <article key={item.id} className="tier" style={{animationDelay: Math.min(index, 5) * 75 + "ms"}}
             onClick={() => setSelectedPackage(item)}>
-            <div className="tier-photo"><Photo index={photos[index % photos.length]}/></div>
+            <div className="tier-photo"><Photo section="packages" index={index}/></div>
             <PackageInfo item={item}/>
             <button className="tier-button" aria-label={`View details for ${item.name}`}>View Details</button>
             <a href="#contact" onClick={event => event.stopPropagation()}>Enquire</a>
