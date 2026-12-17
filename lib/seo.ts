@@ -4,7 +4,7 @@ export const site = "https://www.rashmiphotography.com"
 export const staging = process.env.NEXT_PUBLIC_API_BASE_URL?.includes("stg.rashmiphotography.com") === true
 export const homeTitle = "Wedding Photographers in Hyderabad | Rashmi Photography"
 export const homeDescription = "Rashmi Photography offers wedding, candid, pre-wedding and event photography in Hyderabad and Secunderabad. Explore our portfolio and photography packages."
-export const publicImage = "/wedding-couple-romantic-portrait-1024.webp"
+export const publicImage = "/social-preview-rashmi-v3.webp"
 
 export function seo(path: string, title: string, description: string): Metadata {
   return {
@@ -13,7 +13,7 @@ export function seo(path: string, title: string, description: string): Metadata 
     robots: { index: !staging, follow: !staging, googleBot: { index: !staging, follow: !staging } },
     openGraph: {
       title, description, url: site + path, siteName: "Rashmi Photography", locale: "en_IN", type: "website",
-      images: [{ url: site + publicImage, width: 1024, height: 1024, alt: "Wedding portrait by Rashmi Photography" }]
+      images: [{ url: site + publicImage, alt: "Rashmi Photography" }]
     },
     twitter: { card: "summary_large_image", title, description, images: [site + publicImage] }
   }

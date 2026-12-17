@@ -290,7 +290,7 @@ export default function AlbumClient() {
           <AlbumPromotion promotion={promotion}/>
           {!locked && error.startsWith("Unable to load photographs.") && <button className="mr-5" onClick={() => refresh.current()}>Retry</button>}
           <a
-            href="/"
+            href="/#gallery"
             className="inline-block bg-amber-400 text-black px-6 py-2 rounded-lg font-semibold hover:bg-amber-500 transition-colors"
           >
             Back to Gallery
@@ -306,7 +306,7 @@ export default function AlbumClient() {
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <h1 className="text-2xl font-light tracking-wide text-amber-400">Album Gallery</h1>
           <a
-            href="/"
+            href="/#gallery"
             className="text-gray-400 hover:text-white transition-colors text-sm"
           >
             ← Back to Gallery
