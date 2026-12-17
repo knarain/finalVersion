@@ -162,3 +162,7 @@
 .homepage-section-manager .section-selected li {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px;border-bottom:1px solid #e4e7ec}
 .homepage-section-manager .section-selected img {width:100px;height:72px;object-fit:cover}
 .homepage-section-manager button {min-height:44px;padding:8px}
+
+/* Admin previews show the whole photograph, including upright portraits. */
+.workspace main .homepage-library-preview {object-fit:contain;background:#eef0f3}
+.homepage-section-manager .section-image-library img,.homepage-section-manager .section-selected img {object-fit:contain;background:#eef0f3}

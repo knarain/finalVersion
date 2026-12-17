@@ -1,6 +1,7 @@
 "use client"
 
 import axios from "axios"
+import {preparePhoto} from "@/lib/upload-images"
 import {HomepageImageSections} from "@/components/homepage-image-sections"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { adminApi } from "@/components/admin-shell"
@@ -92,7 +93,7 @@ export default function HeroImages() {
     const file = fields.get("image") as File
     change(async () => {
       const body = {
-        image: file.size ? await encode(file) : undefined,
+        image: file.size ? await encode(await preparePhoto(file, () => {})) : undefined,
         display_order: fields.get("order") === "" ? undefined : Number(fields.get("order")),
         is_active: fields.has("active") ? 1 : 0
       }
@@ -115,7 +116,7 @@ export default function HeroImages() {
           <input type="number" name="order" min="0" step="1" placeholder="Automatic" defaultValue={editing?.displayOrder}/>
         </label>
         <label className="flex items-center gap-2"><input type="checkbox" name="active" defaultChecked={editing?.isActive ?? true}/>Visible</label>
-        <button className="bg-yellow-500 px-4 py-2 rounded" type="submit">{editing ? "Save changes" : "Upload"}</button>
+        <button className="bg-yellow-500 px-4 py-2 rounded" type="submit">{busy ? "Working..." : editing ? "Save changes" : "Upload"}</button>
         {editing && <button type="button" onClick={() => edit(null)}>Cancel</button>}
       </fieldset>
     </form>
@@ -124,7 +125,7 @@ export default function HeroImages() {
     {loading ? <p>Loading photographs…</p> : !error && !rows.length && <p>No homepage photographs yet. Upload your first public photograph above.</p>}
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {rows.map(row => <article key={row.id} className="bg-gray-800 rounded-lg overflow-hidden">
-        <img src={heroUrl(row.imageUrl)} alt={"Hero photograph " + row.id} className="w-full aspect-video object-cover"/>
+        <img src={heroUrl(row.imageUrl)} alt={"Hero photograph " + row.id} className="homepage-library-preview w-full aspect-video object-contain"/>
         <div className="p-4 space-y-3">
           <p>Order {row.displayOrder} · {row.isActive ? "Visible" : "Hidden"}</p>
           <fieldset disabled={busy || loading} className="flex gap-4 flex-wrap">
