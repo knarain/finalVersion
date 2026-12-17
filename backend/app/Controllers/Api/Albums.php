@@ -185,22 +185,18 @@ class Albums extends BaseController
             }
         }
 
-        $images = $this->imageModel
-            ->where('album_id', $album['id'])
-            ->orderBy('id', 'ASC')
-            ->findAll();
-
-        $data = array_map(fn ($img) => [
-            'id'       => (int) $img['id'],
-            'fileName' => $img['filename'],
-            'fileUrl'  => $img['file_url'],
-            'caption'  => $img['caption'],
-        ], $images);
-
-        return Utils::formatApiResponse(
-            $data,
-            'Album images fetched successfully'
-        );
+        $page=max(1,(int)($this->request->getGet('page') ?? 1));
+        $options=\App\Libraries\AlbumGalleryOptions::request($this->request);
+        $result=Utils::getPaginationData($this->imageModel,['album_id'=>$album['id']],$page,$options['pageSize'],$options['orderBy']);
+        $data=array_map(fn($img)=>[
+            'id'=>(int)$img['id'],'albumId'=>(int)$album['id'],
+            'fileName'=>$img['filename'],'fileUrl'=>$img['file_url'],
+            'caption'=>$img['caption'] ?? '', 'isDownload'=>(bool)($album['is_download'] ?? 1),
+        ],$result['data']);
+        return Utils::formatApiResponse([
+            'images'=>$data,'pagination'=>$result['pagination'],
+            'galleryOptions'=>['sort'=>$options['sort'],'pageSize'=>$options['pageSize'],'supportsSorting'=>true],
+        ],'Album images fetched successfully');
     }
 
     public function authenticateByCode($code = null)

@@ -152,3 +152,9 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
     $routes->delete('admin/hero-images/(:num)', 'HeroImages::delete/$1');
     $routes->patch('admin/hero-images/(:num)/status', 'HeroImages::toggleStatus/$1');
 });
+
+$routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
+    $routes->get('gallery-preferences', 'AlbumGallerySettings::index');
+    $routes->get('admin/gallery-preferences', 'AlbumGallerySettings::adminIndex');
+    $routes->put('admin/gallery-preferences', 'AlbumGallerySettings::update');
+});

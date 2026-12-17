@@ -166,3 +166,5 @@
 /* Admin previews show the whole photograph, including upright portraits. */
 .workspace main .homepage-library-preview {object-fit:contain;background:#eef0f3}
 .homepage-section-manager .section-image-library img,.homepage-section-manager .section-selected img {object-fit:contain;background:#eef0f3}
+
+.workspace .account-panel fieldset input[type=checkbox] {width:18px;height:18px;min-height:0;margin-right:8px;vertical-align:middle}
