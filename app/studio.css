@@ -465,3 +465,6 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
  .client-album .album-photo-grid.compact-view {column-count:3;column-gap:4px}
  .client-album .compact-view .album-photo {margin-bottom:4px}
 }
+
+.studio footer .developer-credit {display:block;margin-top:10px;font-size:12px;line-height:1.6;color:var(--champagne)}
+.studio .footer-resources summary:focus-visible {outline:2px solid var(--champagne);outline-offset:4px}
