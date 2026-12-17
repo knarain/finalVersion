@@ -1,0 +1,16 @@
+const fs=require('fs'),ts=require('typescript'),assert=require('assert');
+const moduleFixture={exports:{}};
+const code=ts.transpileModule(fs.readFileSync('lib/album-media.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+new Function('require','exports',code)(()=>({backendBase:'/backend'}),moduleFixture.exports);
+const resolve=moduleFixture.exports.resolveAlbumMediaUrl;
+const stage='https://stg.rashmiphotography.com',prod='https://www.rashmiphotography.com';
+for(const raw of ['uploads/albums/16/a.webp','/uploads/albums/16/a.webp','backend/uploads/albums/16/a.webp'])assert.equal(resolve(raw,'/backend',stage),'/backend/uploads/albums/16/a.webp');
+assert.equal(resolve(stage+'/uploads/albums/16/a.webp?v=2#photo','/backend',stage),stage+'/backend/uploads/albums/16/a.webp?v=2#photo');
+assert.equal(resolve(stage+'/backend/uploads/albums/16/a.webp','/backend',stage),stage+'/backend/uploads/albums/16/a.webp');
+assert.equal(resolve(prod+'/uploads/albums/16/a.webp','/backend',stage),prod+'/uploads/albums/16/a.webp');
+assert.equal(resolve('https://cdn.example.test/photo.jpg','/backend',stage),'https://cdn.example.test/photo.jpg');
+assert.equal(resolve(prod+'/uploads/albums/16/a.webp',prod+'/backend','http://localhost:3000'),prod+'/backend/uploads/albums/16/a.webp');
+assert.equal(resolve(stage+'/uploads/albums/16/a.webp',prod+'/backend','http://localhost:3000'),stage+'/uploads/albums/16/a.webp');
+assert.equal(resolve('/backend/uploads/albums/16/a.webp','/backend',stage),'/backend/uploads/albums/16/a.webp');
+assert.equal(resolve('javascript:alert(1)','/backend',stage),undefined);assert.equal(resolve('','/backend',stage),undefined);
+console.log('PASS media URL cases: confirmed missing mount, existing mount, relative paths, queries, environment isolation, external hosts, invalid input');

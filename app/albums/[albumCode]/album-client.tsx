@@ -3,6 +3,7 @@
 import { albumUpdateEvent } from "@/lib/album-updates"
 import { albumSessions } from "@/lib/album-sessions"
 import { backendBase } from "@/lib/backend-base"
+import {albumMediaUrl} from "@/lib/album-media"
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { AlbumAuthModal } from "@/components/album-auth-modal"
 import { Details } from "@/components/studio-dialog"
@@ -46,10 +47,6 @@ export default function AlbumClient() {
     return true
   }
 
-  function mediaUrl(path: string) {
-    if (/^https?:\/\//i.test(path) || path.startsWith("/backend/")) return path
-    return backendBase + "/" + path.replace(/^\/+/, "")
-  }
 
   const [active, setActive] = useState<number | null>(null)
   const [images, setImages] = useState<Image[]>([])
@@ -275,7 +272,7 @@ export default function AlbumClient() {
               className="aspect-square bg-gray-800 rounded-lg overflow-hidden cursor-pointer group hover:shadow-lg hover:shadow-amber-400/20 transition-all duration-300 relative"
             >
               <img loading="lazy"
-                src={mediaUrl(image.fileUrl)}
+                src={albumMediaUrl(image.fileUrl)}
                 alt={image.caption || `Image ${index + 1}`}
                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
               />
@@ -289,7 +286,7 @@ export default function AlbumClient() {
               const delta=event.changedTouches[0].clientX-touch.current
               if(Math.abs(delta)>60) step(delta<0?1:-1)
             }}>
-            <img key={active} src={mediaUrl(activeImage.fileUrl)}
+            <img key={active} src={albumMediaUrl(activeImage.fileUrl)}
               alt={activeImage.caption || `Image ${activeIndex+1}`}/>
             <button aria-label="Previous image" onClick={()=>step(-1)}><ChevronLeft/></button>
             <span aria-live="polite">{activeIndex+1} / {images.length}</span>

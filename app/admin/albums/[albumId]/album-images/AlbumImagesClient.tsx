@@ -1,6 +1,7 @@
 'use client'
 
 import { backendBase } from "@/lib/backend-base"
+import {albumMediaUrl} from "@/lib/album-media"
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
@@ -23,6 +24,19 @@ interface PaginationData {
   totalPages: number
   currentPage: number
   pageSize: number
+}
+
+function AlbumThumbnail({path, caption}: {path: string, caption: string}) {
+  const src=albumMediaUrl(path)
+  const [failed,setFailed]=useState(false)
+  const [attempt,setAttempt]=useState(0)
+  if (!src || failed) return <div className="h-40 bg-gray-700 flex flex-col items-center justify-center gap-2 p-4">
+    <p role="status">Photograph unavailable.</p>
+    {src && <button type="button" className="underline min-h-11" onClick={()=>{setAttempt(value=>value+1);setFailed(false)}}>Retry photograph</button>}
+  </div>
+  return <img key={attempt} src={src} alt={caption || 'Album image'}
+    onError={()=>setFailed(true)} loading="lazy"
+    className="w-full h-full object-cover group-hover:scale-105 transition-transform"/>
 }
 
 export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
@@ -127,11 +141,7 @@ export default function AlbumImagesClient({ albumId }: AlbumImagesClientProps) {
             {images.map((img) => (
               <div key={img.id} className="bg-gray-800 rounded-lg overflow-hidden shadow hover:shadow-lg transition group">
                 <div className="relative h-40 overflow-hidden bg-gray-700">
-                  <img
-                    src={img.fileUrl}
-                    alt={img.caption || 'Album image'}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
+                  <AlbumThumbnail key={img.fileUrl} path={img.fileUrl} caption={img.caption}/>
                 </div>
                 <div className="p-3">
                   <p className="text-xs text-gray-400 mb-2 truncate">ID: {img.id}</p>

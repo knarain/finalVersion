@@ -84,7 +84,7 @@ export function Hero() {
   }
   return <section id="home" className={playing ? "playing" : ""} aria-label="Wedding highlights">
     {slides.map((url,i)=><div key={url+i} className={"frame frame-"+i+(i===slide?" current":"")} aria-hidden={slide!==i}>
-      <img src={url} alt={"Public wedding and celebration photography by Rashmi Photography, photograph " + (i+1)} width="1920" height="1080" loading={i===0?"eager":"lazy"} fetchPriority={i===0?"high":"auto"}/>
+      {[slide,(slide+1)%slides.length,(slide-1+slides.length)%slides.length].includes(i) && <img src={url} alt={"Public wedding and celebration photography by Rashmi Photography, photograph " + (i+1)} width="1920" height="1080" loading={i===slide?"eager":"lazy"} fetchPriority={i===slide?"high":"low"}/>}
     </div>)}
     <h1 className="sr-only">Wedding Photographers in Hyderabad ? Rashmi Photography</h1>
     {slides.length > 1 && <div className="controls">

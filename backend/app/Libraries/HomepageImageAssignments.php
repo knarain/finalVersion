@@ -4,7 +4,7 @@ namespace App\Libraries;
 /** Separate placement policy; existing hero upload contracts remain unchanged. */
 class HomepageImageAssignments
 {
-    public const LIMITS = ['hero'=>20,'portfolio'=>12,'weddings'=>1,'portraits'=>1,'corporate'=>1,'intro'=>2,'about'=>1,'quote'=>1,'packages'=>30,'login'=>1];
+    public const LIMITS = ['hero'=>null,'portfolio'=>12,'weddings'=>1,'portraits'=>1,'corporate'=>1,'intro'=>2,'about'=>1,'quote'=>1,'packages'=>30,'login'=>1];
 
     public static function defaults(array $images): array
     {
@@ -15,10 +15,8 @@ class HomepageImageAssignments
             if (isset($seen[$key])) continue;
             $seen[$key] = true; $unique[] = (int)$image['id'];
         }
-        $result = []; $cursor = 0;
-        foreach (['hero'=>2,'portfolio'=>4,'weddings'=>1,'portraits'=>1,'corporate'=>1,'intro'=>2,'about'=>1,'quote'=>1,'packages'=>30] as $key=>$size) {
-            $result[$key] = array_slice($unique,$cursor,$size); $cursor += $size;
-        }
+        $result = array_fill_keys(array_keys(self::LIMITS),[]);
+        $result['hero'] = $unique;
         $result['login'] = array_slice($unique,0,1);
         return $result;
     }
@@ -40,7 +38,7 @@ class HomepageImageAssignments
         $seen = []; $clean = [];
         foreach (self::LIMITS as $key=>$max) {
             $ids = $sections[$key] ?? null;
-            if (!is_array($ids) || array_values($ids) !== $ids || count($ids)>$max) throw new \InvalidArgumentException('Invalid photograph list for '.$key.'.');
+            if (!is_array($ids) || array_values($ids) !== $ids || ($max !== null && count($ids)>$max)) throw new \InvalidArgumentException('Invalid photograph list for '.$key.'.');
             $clean[$key] = [];
             foreach ($ids as $id) {
                 if (!is_int($id) || $id<1 || !isset($byId[$id])) throw new \InvalidArgumentException('Choose photographs from the existing public image library.');

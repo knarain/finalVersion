@@ -66,14 +66,16 @@ export default function HeroImages() {
     return () => controller.abort()
   }, [load])
 
-  async function change(action: () => Promise<unknown>, success: string, deleting = false) {
+  async function change(action: () => Promise<unknown>, success: string, deleting = false, newUpload = false) {
     if (busy || loading) return
     setBusy(true)
     setNotice("")
     setError("")
     try {
-      await action()
-      window.dispatchEvent(new Event("homepage-images-updated"))
+      const response = await action() as {data?:{results?:{id?:number}}}
+      window.dispatchEvent(newUpload
+        ? new CustomEvent("homepage-images-updated",{detail:{source:"upload",id:response?.data?.results?.id}})
+        : new Event("homepage-images-updated"))
       try { localStorage.setItem("homepage-images-updated", String(Date.now())) } catch { /* Public pages also refresh on focus. */ }
       setNotice(success)
       edit(null)
@@ -92,13 +94,14 @@ export default function HeroImages() {
     const fields = new FormData(event.currentTarget)
     const file = fields.get("image") as File
     change(async () => {
+      if (!editing) window.dispatchEvent(new Event("homepage-image-upload-start"))
       const body = {
         image: file.size ? await encode(await preparePhoto(file, () => {})) : undefined,
         display_order: fields.get("order") === "" ? undefined : Number(fields.get("order")),
         is_active: fields.has("active") ? 1 : 0
       }
       return editing ? axios.put(endpoint + "/" + editing.id, body, config()) : axios.post(endpoint, body, config())
-    }, editing ? "Photograph updated." : "Photograph uploaded.")
+    }, editing ? "Photograph updated." : "Photograph uploaded.", false, !editing)
   }
 
   return <div className="space-y-6">

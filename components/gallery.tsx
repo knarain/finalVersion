@@ -2,6 +2,7 @@
 
 import { albumSessions } from "@/lib/album-sessions"
 import { backendBase } from "@/lib/backend-base"
+import {albumMediaUrl} from "@/lib/album-media"
 import { useState, useEffect, useCallback } from "react"
 import axios from "axios"
 
@@ -315,9 +316,7 @@ export function Gallery() {
                 style={{ aspectRatio: "3/4" }}
               >
                 <img
-                  src={!album.coverImage ? "/placeholder.svg" :
-                    /^(https?:\/\/|\/backend\/)/i.test(album.coverImage) ? album.coverImage :
-                    backendBase + "/" + album.coverImage.replace(/^\/+/, "")}
+                  src={album.coverImage ? albumMediaUrl(album.coverImage) : "/placeholder.svg"}
                   loading="lazy" decoding="async" alt={`${album.clientNames}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />

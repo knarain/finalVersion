@@ -1,5 +1,6 @@
 'use client'
 import { backendBase } from "@/lib/backend-base"
+import {albumMediaUrl} from "@/lib/album-media"
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -233,7 +234,7 @@ export default function ListAlbums() {
             <div className="relative h-48 bg-gray-700 overflow-visible">
               {album.coverImage ? (
                 <img
-                  loading="lazy" src={album.coverImage.startsWith("http") ? album.coverImage : `${backendBase}/${album.coverImage}`}
+                  loading="lazy" src={albumMediaUrl(album.coverImage)}
                   alt={album.clientNames}
                   className="w-full h-full object-cover"
                 />

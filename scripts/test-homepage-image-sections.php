@@ -37,7 +37,7 @@ namespace {
     for($i=1;$i<=10;$i++)$db->images[]=['id'=>$i,'image_url'=>'uploads/hero/'.$i.'.jpg','is_active'=>1];
     $controller=new \App\Controllers\Api\HomepageImages();$controller->request=new RequestFixture();
     $policy=\App\Libraries\HomepageImageAssignments::class;
-    $default=$policy::defaults($db->images);check(count($default['hero'])===2 && $default['portfolio']===[3,4,5,6],'Legacy allocation');
+    $default=$policy::defaults($db->images);check(count($default['hero'])===10 && $default['portfolio']===[],'All unique photos default to hero without automatic allocation');
     check($controller->index()['status']===200 && $db->config['sections_json']===null,'Read must not persist assignments');
     \App\Libraries\Utils::$user=null;check($controller->adminIndex()['status']===401 && $controller->update()['status']===401,'Guest must be rejected');
     \App\Libraries\Utils::$user=['role_id'=>5];\App\Libraries\Utils::$allow=false;
@@ -62,5 +62,8 @@ namespace {
     check($controller->adminIndex()['results']['sections']['portfolio']===[4],'Deleted assignment pruned');
     $empty=array_fill_keys(array_keys($policy::LIMITS),[]);$controller->request->body=['revision'=>1,'sections'=>$empty];
     check($controller->update()['status']===200 && !$controller->index()['results']['sections']['hero'],'Explicitly empty section stays empty');
+    $many=[];for($i=1;$i<=101;$i++)$many[]=['id'=>$i,'image_url'=>'uploads/hero/'.$i.'.jpg','is_active'=>1];
+    $unlimited=$empty;$unlimited['hero']=range(1,101);
+    check(count($policy::validate($unlimited,$many)['hero'])===101,'Hero must accept more than 20 photographs');
     echo "PASS controller/policy with mocked database: auth, permissions, default read without writes, durable assignment payload, duplicate files, capacities, hidden/deleted images, revision conflict, empty sections\n";
 }
