@@ -1,4 +1,4 @@
-import {business, site, serialize} from "@/lib/seo"
+import {business, site, serialize, seo, homeTitle, homeDescription} from "@/lib/seo"
 import {SeoLinks} from "@/components/seo-links"
 import { Navigation } from "@/components/navigation"
 import { Gallery } from "@/components/gallery"
@@ -105,4 +105,30 @@ export default function HomePage() {
     </footer>
     <BackToTop/>
   </div></HomepageImages>
+}
+
+// Social crawlers read exported HTML, so resolve the public hero at build time.
+export async function generateMetadata() {
+  const metadata = seo("/", homeTitle, homeDescription)
+  try {
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || site + "/backend"
+    const response = await fetch(base + "/api/homepage-images", {
+      cache: "force-cache", signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) return metadata
+    const body = await response.json()
+    const path = body?.results?.sections?.hero?.[0]
+    if (typeof path !== "string" || !path) return metadata
+    const image = new URL(path, base + "/")
+    if (image.protocol !== "https:" || image.origin !== new URL(base).origin ||
+        !image.pathname.startsWith(new URL(base).pathname + "/uploads/hero/")) return metadata
+    return {
+      ...metadata,
+      openGraph: {...metadata.openGraph, images: [{url: image.href, alt: "Rashmi Photography wedding and event photography"}]},
+      twitter: {...metadata.twitter, images: [image.href]},
+    }
+  } catch {
+    console.warn("Social preview: public hero unavailable; using the saved public hero preview.")
+    return metadata
+  }
 }
