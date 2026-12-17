@@ -141,3 +141,14 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
     $routes->get('admin/homepage-images', 'HomepageImages::adminIndex');
     $routes->put('admin/homepage-images', 'HomepageImages::update');
 });
+
+// Restore the original image library routes; merge only this block on staging.
+$routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
+    $routes->get('hero-images', 'HeroImages::index');
+    $routes->get('admin/hero-images', 'HeroImages::adminIndex');
+    $routes->get('admin/hero-images/(:num)', 'HeroImages::show/$1');
+    $routes->post('admin/hero-images', 'HeroImages::create');
+    $routes->put('admin/hero-images/(:num)', 'HeroImages::update/$1');
+    $routes->delete('admin/hero-images/(:num)', 'HeroImages::delete/$1');
+    $routes->patch('admin/hero-images/(:num)/status', 'HeroImages::toggleStatus/$1');
+});

@@ -2,8 +2,8 @@
 namespace CodeIgniter\CLI {
     class BaseCommand {}
     class CLI {
-        public static $apply=false;
-        public static function getOption($name){return self::$apply;}
+        public static $apply=false; public static $library=false;
+        public static function getOption($name){return $name==='hero-library'?self::$library:self::$apply;}
         public static function write($text){}
         public static function error($text){}
     }
@@ -19,8 +19,8 @@ namespace {
         public function setNamespace($name){}
         public function getHistory(){return $this->history;}
         public function force($path,$namespace){
-            if(basename($path)!=='2026_12_17_000001_CreateHomepageImageConfig.php'||$namespace!=='App')throw new \RuntimeException('Wrong target');
-            $this->calls++;$this->history[]=(object)['version'=>'2026_12_17_000001'];$GLOBALS['database']->exists=true;return true;
+            if(!in_array(basename($path),['2026_12_17_000001_CreateHomepageImageConfig.php','2026_12_17_000002_CreateHeroImagesTable.php'],true)||$namespace!=='App')throw new \RuntimeException('Wrong target');
+            $this->calls++;$this->history[]=(object)['version'=>str_contains($path,'000002')?'2026_12_17_000002':'2026_12_17_000001'];$GLOBALS['database']->exists=true;return true;
         }
     }
     $database=new InstallerDatabaseFixture();$runner=new InstallerRunnerFixture();
@@ -43,5 +43,8 @@ namespace {
     check($command->run([])===EXIT_ERROR && $runner->calls===1,'Untracked table guard');
     $runner->history=[(object)['version'=>'2026_12_17_000001']];$database->exists=false;
     check($command->run([])===EXIT_ERROR && $runner->calls===1,'Missing table guard');
+    \CodeIgniter\CLI\CLI::$library=true;$database->exists=false;$runner->history=[];
+    check($command->run([])===EXIT_SUCCESS && $runner->calls===2,'Targeted hero library install');
+    check($command->run([])===EXIT_SUCCESS && $runner->calls===2,'Hero library repeat guard');
     echo "PASS mocked installer: check-only, exact file, older migrations untouched, repeat safety, inconsistent state guards\n";
 }
