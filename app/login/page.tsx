@@ -1,4 +1,5 @@
 'use client';
+import { HomepageImages, ManagedPhoto } from "@/components/editorial"
 import { backendBase } from "@/lib/backend-base"
 import { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -150,7 +151,8 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="welcome">
+    <HomepageImages><div className="welcome">
+      <div className="login-photograph" aria-hidden="true"><ManagedPhoto section="login"/></div>
       <div className="sign-in">
         <a href="/" className="brand">Rashmi<small>Photography</small></a>
         <h1>Welcome <em>Back</em></h1>
@@ -278,6 +280,6 @@ export default function AdminLogin() {
           </div>
         </div>
       )}
-    </div>
+    </div></HomepageImages>
   );
 }

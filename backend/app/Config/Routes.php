@@ -134,3 +134,10 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
 });
 
 $routes->get('/', 'Home::index');
+
+// Optional homepage placement module. Existing hero image upload routes are unchanged.
+$routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
+    $routes->get('homepage-images', 'HomepageImages::index');
+    $routes->get('admin/homepage-images', 'HomepageImages::adminIndex');
+    $routes->put('admin/homepage-images', 'HomepageImages::update');
+});

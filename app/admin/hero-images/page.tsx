@@ -1,6 +1,7 @@
 "use client"
 
 import axios from "axios"
+import {HomepageImageSections} from "@/components/homepage-image-sections"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { adminApi } from "@/components/admin-shell"
 import { adminToken } from "@/lib/admin-session"
@@ -71,6 +72,8 @@ export default function HeroImages() {
     setError("")
     try {
       await action()
+      window.dispatchEvent(new Event("homepage-images-updated"))
+      try { localStorage.setItem("homepage-images-updated", String(Date.now())) } catch { /* Public pages also refresh on focus. */ }
       setNotice(success)
       edit(null)
       form.current?.reset()
@@ -98,7 +101,10 @@ export default function HeroImages() {
   }
 
   return <div className="space-y-6">
-    <h1>Hero Images</h1>
+    <h1>Homepage Images</h1>
+    <HomepageImageSections/>
+    <h2>Public image library</h2>
+    <p>Upload, replace, hide or delete public photographs here. Select their page sections above.</p>
     <form ref={form} key={editing?.id ?? "new"} onSubmit={save} className="bg-gray-800 rounded-lg p-5 space-y-4">
       <h2>{editing ? "Edit photograph" : "Add photograph"}</h2>
       <fieldset disabled={busy || loading} className="flex flex-wrap items-end gap-5">
@@ -115,7 +121,7 @@ export default function HeroImages() {
     </form>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error} <button disabled={busy} onClick={() => load()}>Retry</button></p>}
-    {loading ? <p>Loading photographs…</p> : !error && !rows.length && <p>No hero photographs yet.</p>}
+    {loading ? <p>Loading photographs…</p> : !error && !rows.length && <p>No homepage photographs yet. Upload your first public photograph above.</p>}
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
       {rows.map(row => <article key={row.id} className="bg-gray-800 rounded-lg overflow-hidden">
         <img src={heroUrl(row.imageUrl)} alt={"Hero photograph " + row.id} className="w-full aspect-video object-cover"/>
@@ -125,7 +131,7 @@ export default function HeroImages() {
             <button onClick={() => { edit(row); form.current?.scrollIntoView({block:"center"}) }}>Edit</button>
             <button onClick={() => change(() => axios.patch(endpoint + "/" + row.id + "/status", {}, config()), "Visibility updated.")}>{row.isActive ? "Hide" : "Show"}</button>
             <button className="text-red-700" onClick={() => {
-              if (confirm("Permanently delete this hero photograph?")) change(() => axios.delete(endpoint + "/" + row.id, config()), "Photograph deleted.", true)
+              if (confirm("Permanently delete this photograph from the shared homepage collection?")) change(() => axios.delete(endpoint + "/" + row.id, config()), "Photograph deleted.", true)
             }}>Delete</button>
           </fieldset>
         </div>

@@ -27,7 +27,7 @@ export function Navigation() {
   }
 
   const [active, setActive] = useState("home")
-  const sections = ["Home","About","Gallery","Packages","Contact"]
+  const sections = [{label:"Home",id:"home"},{label:"Client Gallery",id:"gallery"},{label:"Services",id:"services"},{label:"Contact",id:"contact"}]
   useEffect(() => {
     const update = () => {
       setIsScrolled(window.scrollY > 50)
@@ -40,18 +40,18 @@ export function Navigation() {
     return () => window.removeEventListener("scroll", update)
   }, [])
 
-  const links = sections.map(label => <a key={label} href={"/#"+label.toLowerCase()}
-    aria-current={active === label.toLowerCase() ? "location" : undefined}>{label}</a>)
+  const links = sections.map(({label,id}) => <a key={id} href={"/#"+id}
+    aria-current={active === id ? "location" : undefined}>{label}</a>)
   const account = isLoggedIn ? <><a href="/admin">Admin</a><button onClick={handleLogout}>Logout</button></>
     : <a className="account" href="/login">Client Login</a>
   return <header className={"mast"+(isScrolled ? " solid" : "")}>
-    <nav>{links.slice(0,3)}</nav>
-    <a className="brand" href="/#home">Rashmi<small>Photography</small></a>
-    <nav>{links.slice(3)}{account}</nav>
+    <nav aria-label="Main navigation">{links.slice(0,2)}</nav>
+    <a className="brand" href="/#home">Rashmi<small>Photography</small><span className="brand-tagline">Capturing Happiness</span></a>
+    <nav aria-label="Enquiries and account">{links.slice(2)}<a className="whatsapp-action" href="https://wa.me/919705997571">Enquire on WhatsApp</a>{account}</nav>
     <div className="compact">{account}<button aria-label="Open menu" onClick={()=>menu.current?.showModal()}><Menu/></button></div>
     <dialog ref={menu} className="mobile-menu" aria-label="Navigation">
       <button aria-label="Close menu" onClick={()=>menu.current?.close()}><X/></button>
-      <nav onClick={()=>menu.current?.close()}>{links}{account}</nav>
+      <nav onClick={()=>menu.current?.close()}>{links}<a className="whatsapp-action" href="https://wa.me/919705997571">Enquire on WhatsApp</a>{account}</nav>
     </dialog>
   </header>
 }

@@ -175,7 +175,9 @@ body:has(dialog[open]){overflow:hidden}
 .studio footer>small{grid-column:1/-1;border-top:1px solid #ffffff40;padding-top:2rem}
 .studio address a:hover{color:var(--gold)}
 .welcome{display:grid;grid-template-columns:1fr 1fr;min-height:100svh}
-.welcome:before{content:"";background:url(/bride-portrait-natural-light-1024.webp) center/cover}
+.welcome .login-photograph{position:relative;min-height:100svh;background:var(--cream);overflow:hidden}
+.welcome .login-photograph>img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 35%}
+.welcome .login-photograph>.managed-photo-empty{height:100%;background:var(--cream)}
 .sign-in{width:min(86%,440px);margin:auto;padding:4rem 0}
 .sign-in h1{margin:3rem 0 1rem}
 .details{margin:auto;width:min(92%,560px);max-height:90dvh;overflow:auto}
@@ -238,7 +240,7 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
   .progress{width:50px}
   .down{right:5vw}
   .spread,.intro,.studio footer,.welcome{grid-template-columns:1fr;gap:2rem}
-  .welcome:before{height:28svh;background-position:center 28%}
+  .welcome .login-photograph{height:28svh;min-height:0}
   .sign-in{padding:1rem 0 4rem}
   .sign-in h1{margin-top:2rem}
   .filters{gap:.5rem 1.25rem}
@@ -281,3 +283,131 @@ img.arrived,.pair.arrived{animation:unveil 1s var(--ease)}
 .seo-copy details{padding:1rem 0;border-bottom:1px solid var(--champagne)}
 
 .studio footer .seo-footer-links a{white-space:normal;overflow-wrap:anywhere}
+
+/* Photography-first homepage refinement; public presentation only. */
+.studio {--header-height:100px}
+.studio section {scroll-margin-top:calc(var(--header-height) + 16px)}
+.studio .mast {height:100px;padding-inline:4vw;gap:28px;background:linear-gradient(#14130fe0,#14130f60,transparent)}
+.studio .mast.solid {background:var(--ivory)}
+.studio .mast>nav {gap:clamp(16px,1.7vw,28px);font-size:.66rem;letter-spacing:.1em}
+.studio .brand-tagline {font:400 9px/1.6 var(--body);letter-spacing:.15em;margin-top:7px;text-transform:uppercase}
+.studio .brand {font-size:2.9rem}
+.studio .mast .whatsapp-action {border:1px solid #ffffff80;padding:11px 14px;font-size:.63rem;letter-spacing:.06em;text-shadow:none;background:#191917;color:#fff}
+.studio .mast .whatsapp-action:hover {background:#f8f5ef;color:#191917}
+.studio .mast.solid .whatsapp-action {border-color:var(--coal)}
+.studio .mast .account {font-size:.6rem;letter-spacing:.05em}
+.studio #home {height:100svh;min-height:700px;align-content:end;padding:140px 6vw 100px}
+.studio #home .frame img {height:100%;mask-image:none;transform:none;object-position:50% 35%}
+.studio #home .frame.current img {animation:none}
+.studio #home:after {background:linear-gradient(#12120f38,transparent 24%,transparent 80%,#12120f4d)}
+.studio #home .hero-copy {max-width:740px}
+.studio #home .creative-headline {font:400 clamp(40px,4.2vw,76px)/1.02 var(--display);margin:18px 0 22px;letter-spacing:-.025em}
+.studio #home p {font-size:15px}
+.studio #home .eyebrow {font-size:10px;letter-spacing:.16em}
+.studio #home .actions {margin-top:24px;gap:28px}
+.studio #home .controls {bottom:25px;right:5vw;left:auto}
+.studio .service-stories {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;text-align:left;margin-top:56px}
+.studio .service-stories article {min-width:0;display:flex;flex-direction:column;align-items:start}
+.studio .service-photo {display:block;width:100%;aspect-ratio:4/5;overflow:hidden;margin-bottom:24px;background:var(--cream)}
+.studio .service-photo img {width:100%;height:100%;object-fit:cover;object-position:50% 35%;transition:transform .6s}
+.studio .service-photo:hover img {transform:scale(1.025)}
+.studio .portrait-detail img {object-position:18% 30%;width:180%;max-width:none;transform:translateX(-8%)}
+.studio .portrait-detail:hover img {transform:translateX(-8%) scale(1.025)}
+.studio .service-stories h3 {font-size:clamp(30px,3vw,42px);margin:12px 0}
+.studio .service-stories p {color:var(--muted-ink);font-size:14px;margin-bottom:auto}
+.studio .service-stories .ink {font-size:10px}
+.studio .corporate-note {width:100%;aspect-ratio:4/5;background:#272923;color:var(--ivory);padding:32px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:24px}
+.studio .corporate-note>span:last-child {font:400 clamp(36px,4vw,60px)/1.1 var(--display)}
+.studio .corporate-note :is(em,.eyebrow) {color:var(--champagne)}
+.studio .client-gallery-signpost {display:flex;align-items:center;justify-content:space-between;gap:28px;text-align:left;border-block:1px solid var(--champagne);margin-top:80px;padding:30px 0}
+.studio .client-gallery-signpost h3 {font-size:30px;margin-top:12px}
+.studio .client-gallery-signpost .paper {background:var(--coal);color:var(--ivory);white-space:nowrap;font-size:11px}
+.studio .client-gallery-signpost .paper:hover {background:var(--bronze)}
+@media(max-width:1150px){.studio .mast {grid-template-columns:auto 1fr}.studio .mast>nav {display:none}.studio .compact {display:flex;justify-content:flex-end}}
+@media(max-width:760px){
+ .studio {--header-height:90px}
+ .studio .mast {height:90px;padding-inline:6vw}
+ .studio .mast .brand,.studio .mast.solid .brand {font-size:2.45rem}
+ .studio #home {height:100svh;min-height:720px;padding:100px 6vw 90px}
+ .studio #home .frame img {object-fit:contain;object-position:50% 32%;background:#191917}
+ .studio #home:after {background:linear-gradient(#19191740,transparent 24%,transparent 82%,#19191766)}
+ .studio #home .creative-headline {font-size:clamp(40px,10vw,62px);margin:16px 0}
+ .studio #home .hero-copy {max-width:100%}
+ .studio #home p {font-size:14px}
+ .studio #home .actions {gap:20px;flex-wrap:wrap}
+ .studio #home .controls {left:5vw;right:auto}
+ .studio .service-stories {grid-template-columns:1fr;gap:48px;margin-top:36px}
+ .studio .service-photo {aspect-ratio:4/3}
+ .studio .corporate-note {aspect-ratio:4/3}
+ .studio .client-gallery-signpost {align-items:start;flex-direction:column;margin-top:48px}
+}
+@media(prefers-reduced-motion:reduce){.studio .service-photo img{transition:none}.studio .service-photo:hover img{transform:none}.studio .portrait-detail:hover img{transform:translateX(-8%)}}
+
+.studio .managed-photo-empty {width:100%;aspect-ratio:4/5;background:var(--cream)}
+.studio .pair>.managed-photo-empty+div {display:none}
+.studio .service-photo .managed-photo-empty {height:100%;aspect-ratio:auto}
+.studio .interlude>.managed-photo-empty {display:none}
+
+/* Keep photographs unobstructed; controls retain their own contrast. */
+.studio #home .controls {padding:4px 10px;background:#191917d9;border:1px solid #ffffff26;border-radius:3px}
+.studio #home .down {background:#191917d9;color:#fff;border-radius:50%}
+
+/* Small interaction cues, scoped to public pages. */
+.studio :is(.paper,.whatsapp-action,.tier-button,.controls button,.compact button,button[type=submit]):active:not(:disabled){transform:scale(.97)}
+.studio .managed-photo[data-state=loading],.welcome .managed-photo[data-state=loading]{background:var(--cream);opacity:.35}
+.studio .managed-photo[data-state=ready],.welcome .managed-photo[data-state=ready]{animation:photo-handoff .45s ease-out both}
+.mobile-menu[open]{animation:menu-unfold .32s var(--ease) both;transform-origin:calc(100% - 36px) 40px}
+.studio .sending-state{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.studio .sending-spinner{width:16px;height:16px;border:2px solid #ffffff50;border-top-color:currentColor;border-radius:50%;animation:spinner-turn .8s linear infinite}
+@keyframes photo-handoff{from{opacity:.25}to{opacity:1}}
+@keyframes menu-unfold{from{opacity:0;clip-path:circle(0 at calc(100% - 36px) 40px)}to{opacity:1;clip-path:circle(160% at calc(100% - 36px) 40px)}}
+@keyframes spinner-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+ .mobile-menu[open],.welcome .managed-photo{animation:none!important}
+ .studio :is(.paper,.whatsapp-action,.tier-button,.controls button,.compact button,button[type=submit]):active:not(:disabled){transform:none}
+}
+
+/* Mobile dialog has its own type scale; header utility sizes must not leak in. */
+.studio .mast .mobile-menu {margin:0;border:0;padding:0;overflow-y:auto;color:var(--ink)}
+.studio .mast .mobile-menu nav {width:min(100%,440px);margin:0 auto;padding:clamp(90px,12svh,150px) 24px 40px;gap:18px;justify-items:center}
+.studio .mast .mobile-menu nav>a {display:flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;font-size:clamp(28px,5vw,34px);line-height:1.25}
+.studio .mast .mobile-menu nav .whatsapp-action {width:100%;max-width:300px;min-height:48px;margin-top:14px;padding:14px 20px;background:#191917;color:#fff;border:1px solid #191917;font:600 13px/1.5 var(--body);letter-spacing:.06em;text-transform:uppercase;animation:none}
+.studio .mast .mobile-menu nav .whatsapp-action:hover {background:#765b36;color:#fff;border-color:#765b36}
+.studio .mast .mobile-menu nav .whatsapp-action:active {background:#28231f;color:#fff}
+.studio .mast .mobile-menu nav .account {min-height:44px;font:500 14px/1.5 var(--body);letter-spacing:.06em;text-transform:uppercase;color:#26231f;animation:none}
+.studio .mast .mobile-menu>button {min-width:48px;min-height:48px;color:#26231f}
+.studio .mast .mobile-menu :focus-visible {outline:2px solid #765b36;outline-offset:4px}
+
+/* Compact resource navigation and a footer whose rows follow their content. */
+.studio .seo-resources {display:grid;grid-template-columns:1.6fr 1fr;gap:60px;text-align:left;padding-block:64px;border-top:1px solid var(--champagne)}
+.studio .seo-resources>div+div {margin-top:0}
+.studio .seo-resources h2 {font-size:32px;margin:12px 0 24px}
+.studio .seo-links {display:grid;grid-template-columns:1fr;gap:0;margin:0;max-width:none}
+.studio .seo-links a {display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--champagne);font-size:14px;line-height:1.5;text-transform:none;letter-spacing:0}
+.studio .seo-links a:hover {color:var(--bronze)}
+.studio .seo-links a span {flex:none;color:var(--bronze)}
+.studio footer {align-items:start;gap:36px 48px;padding-block:56px}
+.studio footer :is(address,nav) {align-self:start;align-content:start}
+.studio footer address {gap:14px;font-size:14px;line-height:1.7}
+.studio footer .social-links {margin:8px 0 0}
+.studio footer>nav {gap:10px;font-size:14px}
+.studio footer .footer-resources {grid-column:1/-1;padding-top:20px;border-top:1px solid #ffffff30;font-size:13px}
+.studio .footer-resources summary {cursor:pointer;min-height:44px;padding-block:10px;color:var(--champagne)}
+.studio footer .seo-footer-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:18px;justify-items:start}
+.studio footer .seo-footer-links a {white-space:normal;font-size:13px;line-height:1.6}
+.studio footer>small {padding-top:22px;font-size:12px;color:var(--champagne)}
+@media(max-width:1050px){.studio footer>address{grid-column:1/-1}}
+@media(max-width:760px){
+ .studio .seo-resources {grid-template-columns:1fr;gap:36px;padding-block:44px}
+ .studio .seo-resources h2 {font-size:28px}
+ .studio footer {gap:28px;padding-block:40px}
+ .studio footer .seo-footer-links {grid-template-columns:1fr;gap:10px}
+}
+
+/* Missing unique photographs leave clean text layouts, never repeated images. */
+.studio :is(.service-photo,.tier-photo,.portfolio,.pair):empty {display:none}
+.studio .optional-photo-spread:not(:has(img)) {grid-template-columns:minmax(0,850px);justify-content:center}
+.studio .optional-corporate-photo:has(img)+.corporate-note {display:none}
+
+.studio .service-stories:not(:has(img)) .corporate-note {display:none}
+.studio .service-stories:not(:has(img)) article {border-top:1px solid var(--champagne);padding-top:24px}

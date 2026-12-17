@@ -1,0 +1,113 @@
+"use client"
+
+import {useCallback,useEffect,useState} from "react"
+import axios from "axios"
+import {adminApi} from "./admin-shell"
+import {adminToken} from "@/lib/admin-session"
+import {heroUrl,type HeroImage} from "@/lib/hero-images"
+import {sections,emptySections,type Assignments,type HomepageSection} from "@/lib/homepage-images"
+
+function config() {
+  const token=adminToken()
+  if (!token) throw new Error("Please sign in again.")
+  return {headers:{Authorization:"Bearer "+token},withCredentials:true}
+}
+function failure(error:unknown) {
+  if (axios.isAxiosError(error)) {
+    if ([404,503].includes(error.response?.status ?? 0)) return "Section controls need the homepage image backend module and migration. Existing image uploads still work."
+    return error.response?.data?.message || "Unable to reach the section image service."
+  }
+  return error instanceof Error?error.message:"Unable to load photographs."
+}
+export function HomepageImageSections() {
+  const [section,select]=useState<HomepageSection>("hero")
+  const [library,setLibrary]=useState<HeroImage[]>([])
+  const [assigned,setAssigned]=useState<Assignments>(emptySections<number>())
+  const [revision,setRevision]=useState(0)
+  const [loaded,setLoaded]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [dirty,setDirty]=useState(false)
+  const [error,setError]=useState("")
+  const [notice,setNotice]=useState("")
+  const load=useCallback(async()=>{
+    setBusy(true);setError("")
+    try {
+      const settings=await axios.get(adminApi+"/homepage-images",config())
+      if (!settings.data.results?.sections || !Number.isInteger(settings.data.results.revision)) throw new Error("Invalid section response.")
+      for (const key of Object.keys(sections)) if (!Array.isArray(settings.data.results.sections[key])) throw new Error("Invalid section response.")
+      const photos:HeroImage[]=[]
+      let totalPages=1
+      for (let page=1;page<=totalPages;page++) {
+        const response=await axios.get(adminApi+"/hero-images",{...config(),params:{page,page_size:50}})
+        if (!Array.isArray(response.data.results?.heroImages)) throw new Error("Invalid image library response.")
+        photos.push(...response.data.results.heroImages)
+        totalPages=Number(response.data.results.pagination?.total_pages)||1
+        if (totalPages>100) throw new Error("Image library is too large to load. Please contact support.")
+      }
+      setLibrary(photos);setAssigned(settings.data.results.sections);setRevision(settings.data.results.revision)
+      setLoaded(true);setDirty(false)
+    } catch(err){setLoaded(false);setError(failure(err))} finally{setBusy(false)}
+  },[])
+  useEffect(()=>{load()},[load])
+  // Refresh the library after uploads/visibility changes, preserving pending placement edits.
+  useEffect(()=>{
+    const changed=async(event: Event)=>{
+      if (event instanceof CustomEvent && event.detail?.source === "placements") return
+      if (dirty) {setNotice("The image library changed. Save or discard your placement edits, then reload the library.");return}
+      await load()
+    }
+    window.addEventListener("homepage-images-updated",changed)
+    return()=>window.removeEventListener("homepage-images-updated",changed)
+  },[dirty,load])
+  function update(ids:number[]){setAssigned(current=>({...current,[section]:ids}));setDirty(true);setNotice("")}
+  function toggle(id:number){
+    const ids=assigned[section]
+    if(ids.includes(id))update(ids.filter(value=>value!==id))
+    else if(ids.length<sections[section].max)update([...ids,id])
+  }
+  function move(index:number,direction:number){const ids=[...assigned[section]];[ids[index],ids[index+direction]]=[ids[index+direction],ids[index]];update(ids)}
+  async function save(){
+    setBusy(true);setError("");setNotice("")
+    try {
+      const response=await axios.put(adminApi+"/homepage-images",{revision,sections:assigned},config())
+      setRevision(response.data.results.revision);setAssigned(response.data.results.sections);setDirty(false)
+      setNotice("Section photographs saved.")
+      window.dispatchEvent(new CustomEvent("homepage-images-updated",{detail:{source:"placements"}}))
+      try{localStorage.setItem("homepage-images-updated",String(Date.now()))}catch{}
+    }catch(err){setError(failure(err))}finally{setBusy(false)}
+  }
+  const usedElsewhere=(id:number)=>section!=="login"&&(Object.keys(sections) as HomepageSection[]).find(key=>key!=="login"&&key!==section&&assigned[key].includes(id))
+  return <section className="homepage-section-manager bg-gray-800 rounded-lg p-5 space-y-4" aria-labelledby="section-images-heading">
+    <h2 id="section-images-heading">Photographs by section</h2>
+    <p>Choose a section, select photographs, then save. Upload new photographs in the image library below. Each photograph can appear once on the homepage; the separate login page can share one.</p>
+    {error&&<p role="alert">{error}</p>}
+    {notice&&<p role="status">{notice}</p>}
+    <div className="flex flex-wrap items-end gap-4">
+      <label className="grid gap-2">Section<select aria-label="Image section" value={section} onChange={event=>select(event.target.value as HomepageSection)}>
+        {(Object.keys(sections) as HomepageSection[]).map(key=><option key={key} value={key}>{sections[key].label}</option>)}
+      </select></label>
+      <button disabled={busy||!loaded||!dirty} className="bg-yellow-500 px-4 py-2 rounded" onClick={save}>{busy?"Working...":"Save section choices"}</button>
+      <button disabled={busy} onClick={()=>{if(!dirty||confirm("Discard unsaved section choices?"))load()}}>Reload library</button>
+    </div>
+    {loaded&&<>
+      <p>{assigned[section].length} selected / {sections[section].max} maximum. Hidden photographs stay assigned but are not shown publicly.</p>
+      <ol className="section-selected">
+        {assigned[section].map((id,index)=>{const photo=library.find(row=>row.id===id);return photo&&<li key={id}>
+          <img src={heroUrl(photo.imageUrl)} alt={"Selected photograph "+(index+1)} width="100" height="72"/>
+          <span>{index+1}{photo.isActive?"":" - Hidden"}</span>
+          <button disabled={busy||index===0} onClick={()=>move(index,-1)} aria-label={"Move photograph "+(index+1)+" earlier"}>Up</button>
+          <button disabled={busy||index===assigned[section].length-1} onClick={()=>move(index,1)} aria-label={"Move photograph "+(index+1)+" later"}>Down</button>
+          <button disabled={busy} onClick={()=>toggle(id)} aria-label={"Remove photograph "+(index+1)}>Remove</button>
+        </li>})}
+      </ol>
+      {!assigned[section].length&&<p>No photographs selected for this section.</p>}
+      <div className="section-image-library">
+        {library.map(photo=>{const used=usedElsewhere(photo.id),selected=assigned[section].includes(photo.id);return <button type="button" key={photo.id} aria-pressed={selected}
+          disabled={busy||!!used||(!selected&&assigned[section].length>=sections[section].max)} onClick={()=>toggle(photo.id)}>
+          <img src={heroUrl(photo.imageUrl)} alt={"Library photograph "+photo.id} loading="lazy" width="240" height="160"/>
+          <span>{selected?"Selected":used?"Used in "+sections[used].label:"Select photograph"}{photo.isActive?"":" - Hidden"}</span>
+        </button>})}
+      </div>
+    </>}
+  </section>
+}
