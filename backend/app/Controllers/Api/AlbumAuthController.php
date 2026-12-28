@@ -76,7 +76,7 @@ class AlbumAuthController extends BaseController
                 $credentials = $this->credentialModel->findAll();
             }
 
-            return Utils::formatApiResponse($credentials, 'Credentials fetched successfully');
+            return Utils::formatApiResponse(array_map(fn($row)=>array_intersect_key($row,array_flip(['id','album_id','email','is_active'])),$credentials), 'Credentials fetched successfully');
         } catch (\Exception $e) {
             return Utils::formatApiResponse(null, 'Error fetching credentials: ' . $e->getMessage(), 500);
         }

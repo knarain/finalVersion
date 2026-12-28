@@ -1,176 +1,177 @@
-<?php namespace App\Controllers\Api;
+<?php
 
-use App\Controllers\BaseController;
-use App\Models\AlbumModel;
-use App\Models\AlbumImageModel;
-use App\Models\AlbumAuthTokenModel;
-use CodeIgniter\API\ResponseTrait;
+namespace App\Controllers\Api;
 
-class ImageDownloadController extends BaseController
+use CodeIgniter\RESTful\ResourceController;
+
+class ImageDownloadController extends ResourceController
 {
-    use ResponseTrait;
-
-    public function download($imageId = null)
+    private function addWatermark($imageResource, $width, $height)
     {
-        header("Access-Control-Allow-Origin: *");
-        header("Access-Control-Allow-Headers: Content-Type, Authorization");
+        // Try multiple logo paths
+        $logoPaths = [
+            FCPATH . 'logo.png',
+            ROOTPATH . 'public/logo.png',
+            FCPATH . '../logo.png'
+        ];
 
-        if (!$imageId) {
-            return $this->failNotFound('Image ID required');
+        $logoPath = null;
+        foreach ($logoPaths as $path) {
+            if (file_exists($path)) {
+                $logoPath = $path;
+                break;
+            }
         }
 
-        $albumImageModel = new AlbumImageModel();
-        $albumModel = new AlbumModel();
-        $authTokenModel = new AlbumAuthTokenModel();
+        if (!$logoPath) {
 
-        // Get image details
-        $image = $albumImageModel->find($imageId);
+            return $imageResource;
+        }
+
+
+        $logo = imagecreatefrompng($logoPath);
+        if (!$logo) {
+
+            return $imageResource;
+        }
+
+        imagealphablending($logo, true);
+        imagesavealpha($logo, true);
+
+        $logoWidth = imagesx($logo);
+        $logoHeight = imagesy($logo);
+
+        // Calculate logo size (40% of image width)
+        $newLogoWidth = (int)($width * 0.40);
+        $newLogoHeight = (int)(($logoHeight / $logoWidth) * $newLogoWidth);
+
+        // Resize logo
+        $resizedLogo = imagecreatetruecolor($newLogoWidth, $newLogoHeight);
+        imagealphablending($resizedLogo, false);
+        imagesavealpha($resizedLogo, true);
+        $transparent = imagecolorallocatealpha($resizedLogo, 0, 0, 0, 127);
+        imagefill($resizedLogo, 0, 0, $transparent);
+        imagealphablending($resizedLogo, true);
+
+        imagecopyresampled($resizedLogo, $logo, 0, 0, 0, 0, $newLogoWidth, $newLogoHeight, $logoWidth, $logoHeight);
+        imagedestroy($logo);
+        $logo = $resizedLogo;
+
+        // Position at bottom-right with 10px padding for closer to edge
+        $padding = 10;
+        $x = $width - $newLogoWidth - $padding;
+        $y = $height - $newLogoHeight - $padding;
+
+        // Copy with proper alpha blending
+        imagecopy($imageResource, $logo, $x, $y, 0, 0, $newLogoWidth, $newLogoHeight);
+        imagedestroy($logo);
+
+        return $imageResource;
+    }
+
+    public function download($imageId = null, $quality = 'hd')
+    {
+        if (!$imageId) {
+            return $this->failNotFound('Image ID is required');
+        }
+
+        $db = \Config\Database::connect();
+        $image = $db->table('album_images')->where('id', $imageId)->get()->getRowArray();
+
         if (!$image) {
             return $this->failNotFound('Image not found');
         }
 
-        // Get album details
-        $album = $albumModel->find($image['album_id']);
-        if (!$album) {
-            return $this->failNotFound('Album not found');
-        }
+        if (!in_array($quality, ['normal', 'hd'], true)) return $this->fail('Invalid image quality', 422);
+        $album = (new \App\Models\AlbumModel())->find($image['album_id']);
+        if ($denied = \App\Libraries\AlbumGuestAccess::deny($album, $this->request, false, true)) return $denied;
+        if (!(bool) ($album['is_download'] ?? 1)) return $this->fail('Downloads are disabled for this album', 403);
+        $root = realpath(FCPATH . 'uploads/albums');
+        $filePath = realpath(FCPATH . ltrim($image['file_url'], '/'));
+        if (!$root || !$filePath || !str_starts_with($filePath, $root . DIRECTORY_SEPARATOR)) return $this->failNotFound('Image file not found');
 
-        // Check if album is locked and validate token
-        if ((int)$album['is_locked'] === 1) {
-            $token = $this->request->getGet('token') ?: 
-                     str_replace('Bearer ', '', $this->request->getHeaderLine('Authorization'));
-
-            if (!$this->isTokenValid($album['id'], $token, $authTokenModel)) {
-                return $this->respond([
-                    'success' => false,
-                    'error' => 'Authentication required or token expired'
-                ], 401);
-            }
-        }
-
-        $quality = $this->request->getGet('quality') ?: 'normal';
-        $imagePath = FCPATH . $image['file_url'];
-
-        if (!file_exists($imagePath)) {
+        if (!file_exists($filePath)) {
             return $this->failNotFound('Image file not found');
         }
 
+        $fileName = basename($image['file_url']);
+        $fileInfo = pathinfo($fileName);
+        $extension = strtolower($fileInfo['extension']);
+
+        $uploadDir = WRITEPATH . 'uploads/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $outputPath = $uploadDir . $quality . '_' . time() . '_' . uniqid() . '_' . $fileName;
+
         try {
-            // Get image info
-            $imageInfo = getimagesize($imagePath);
-            if (!$imageInfo) {
-                return $this->fail('Invalid image file');
+            $imageResource = null;
+
+            if (in_array($extension, ['jpg', 'jpeg'])) {
+                $imageResource = imagecreatefromjpeg($filePath);
+            } elseif ($extension === 'png') {
+                $imageResource = imagecreatefrompng($filePath);
+            } elseif ($extension === 'webp') {
+                $imageResource = imagecreatefromwebp($filePath);
             }
 
-            // Create image resource based on type
-            switch ($imageInfo['mime']) {
-                case 'image/jpeg':
-                    $sourceImage = imagecreatefromjpeg($imagePath);
-                    break;
-                case 'image/png':
-                    $sourceImage = imagecreatefrompng($imagePath);
-                    break;
-                case 'image/gif':
-                    $sourceImage = imagecreatefromgif($imagePath);
-                    break;
-                default:
-                    return $this->fail('Unsupported image format');
+            if (!$imageResource) {
+                return $this->failServerError('Failed to process image');
             }
 
-            if (!$sourceImage) {
-                return $this->fail('Failed to process image');
-            }
+            $width = imagesx($imageResource);
+            $height = imagesy($imageResource);
 
-            $originalWidth = imagesx($sourceImage);
-            $originalHeight = imagesy($sourceImage);
-
-            // Determine output dimensions
-            if ($quality === 'normal') {
-                $newWidth = (int)($originalWidth * 0.5);
-                $newHeight = (int)($originalHeight * 0.5);
-                $jpegQuality = 75;
-            } else {
-                $newWidth = $originalWidth;
-                $newHeight = $originalHeight;
-                $jpegQuality = 95;
-            }
-
-            // Create output image
-            $outputImage = imagecreatetruecolor($newWidth, $newHeight);
-            
-            // Handle transparency for PNG
-            if ($imageInfo['mime'] === 'image/png') {
-                imagealphablending($outputImage, false);
-                imagesavealpha($outputImage, true);
-                $transparent = imagecolorallocatealpha($outputImage, 255, 255, 255, 127);
-                imagefill($outputImage, 0, 0, $transparent);
-            }
-
-            // Resize image
-            imagecopyresampled($outputImage, $sourceImage, 0, 0, 0, 0, 
-                             $newWidth, $newHeight, $originalWidth, $originalHeight);
+            // Enable alpha blending for all image types
+            imagealphablending($imageResource, true);
+            imagesavealpha($imageResource, true);
 
             // Add watermark
-            $this->addWatermark($outputImage, $newWidth, $newHeight);
+            $imageResource = $this->addWatermark($imageResource, $width, $height);
 
-            // Set headers
-            $filename = pathinfo($image['filename'], PATHINFO_FILENAME) . 
-                       ($quality === 'normal' ? '_compressed' : '_hd') . '.jpg';
-            
-            header('Content-Type: image/jpeg');
-            header('Content-Disposition: attachment; filename="' . $filename . '"');
-            header('Cache-Control: no-cache, must-revalidate');
+            // Save with quality settings
+            if ($quality === 'hd') {
+                if (in_array($extension, ['jpg', 'jpeg'])) {
+                    imagejpeg($imageResource, $outputPath, 95);
+                } elseif ($extension === 'png') {
+                    imagepng($imageResource, $outputPath, 1);
+                } elseif ($extension === 'webp') {
+                    imagewebp($imageResource, $outputPath, 95);
+                }
+            } else {
+                if (in_array($extension, ['jpg', 'jpeg'])) {
+                    imagejpeg($imageResource, $outputPath, 60);
+                } elseif ($extension === 'png') {
+                    imagepng($imageResource, $outputPath, 6);
+                } elseif ($extension === 'webp') {
+                    imagewebp($imageResource, $outputPath, 60);
+                }
+            }
 
-            // Output image
-            imagejpeg($outputImage, null, $jpegQuality);
+            imagedestroy($imageResource);
 
-            // Clean up
-            imagedestroy($sourceImage);
-            imagedestroy($outputImage);
-            exit;
+            if (!file_exists($outputPath)) {
+                return $this->failServerError('Failed to create output file');
+            }
+
+            $downloadName = ($quality === 'hd' ? 'HD_' : 'Normal_') . $fileName;
+
+            $response = $this->response
+                ->setHeader('Content-Type', mime_content_type($outputPath))
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $downloadName . '"')
+                ->setHeader('Content-Length', filesize($outputPath))
+                ->setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+                ->setHeader('Pragma', 'no-cache')
+                ->setHeader('Expires', '0')
+                ->setBody(file_get_contents($outputPath));
+
+            @unlink($outputPath);
+
+            return $response;
 
         } catch (\Exception $e) {
-            log_message('error', 'Image download error: ' . $e->getMessage());
-            return $this->fail('Failed to process image download');
+            return $this->failServerError('Failed to process image download');
         }
-    }
-
-    private function addWatermark($image, $width, $height)
-    {
-        $watermarkText = '©rashmiphotography';
-        $fontColor = imagecolorallocatealpha($image, 255, 255, 255, 50);
-        
-        // Use built-in font
-        $fontSize = 5;
-        $textWidth = strlen($watermarkText) * imagefontwidth($fontSize);
-        $textHeight = imagefontheight($fontSize);
-        
-        $x = $width - $textWidth - 20;
-        $y = $height - $textHeight - 20;
-
-        // Add background
-        $bgColor = imagecolorallocatealpha($image, 0, 0, 0, 80);
-        imagefilledrectangle($image, $x - 5, $y - 5, 
-                           $x + $textWidth + 5, $y + $textHeight + 5, $bgColor);
-
-        // Add text
-        imagestring($image, $fontSize, $x, $y, $watermarkText, $fontColor);
-    }
-
-    private function isTokenValid($albumId, $token, $authTokenModel)
-    {
-        if (!$token) {
-            return false;
-        }
-
-        $currentTime = date('Y-m-d H:i:s');
-        $authTokenModel->where('expires_at <=', $currentTime)->delete();
-
-        $row = $authTokenModel
-            ->where('album_id', $albumId)
-            ->where('token', $token)
-            ->first();
-
-        return $row !== null;
     }
 }

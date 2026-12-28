@@ -5,7 +5,7 @@ use CodeIgniter\Model;
 class AdminModel extends Model {
     protected $table = 'admins';
     protected $primaryKey = 'id';
-    protected $allowedFields = ['role_id', 'username', 'email', 'password_hash', 'watch_word', 'two_factor_enabled', 'is_active', 'created_at', 'updated_at'];
+    protected $allowedFields = ['role_id', 'username', 'email', 'password_hash',  'two_factor_enabled', 'is_active', 'created_at', 'updated_at'];
     protected $useTimestamps = true;
     protected $returnType = 'array';
 
@@ -15,7 +15,7 @@ class AdminModel extends Model {
     public function getAdminWithRole($adminId)
     {
         return $this
-            ->select('admins.*, roles.name as role_name, roles.description as role_description')
+            ->select('admins.id, admins.username, admins.email, admins.role_id, admins.is_active, admins.two_factor_enabled, admins.created_at, admins.updated_at, roles.name as role_name, roles.description as role_description')
             ->join('roles', 'roles.id = admins.role_id', 'left')
             ->where('admins.id', $adminId)
             ->first();
@@ -27,7 +27,7 @@ class AdminModel extends Model {
     public function getActiveAdmins()
     {
         return $this
-            ->select('admins.*, roles.name as role_name')
+            ->select('admins.id, admins.username, admins.email, admins.role_id, admins.is_active, admins.two_factor_enabled, admins.created_at, admins.updated_at, roles.name as role_name')
             ->join('roles', 'roles.id = admins.role_id', 'left')
             ->where('admins.is_active', 1)
             ->orderBy('admins.created_at', 'DESC')
@@ -40,7 +40,7 @@ class AdminModel extends Model {
     public function getByUsernameWithRole($username)
     {
         return $this
-            ->select('admins.*, roles.name as role_name, roles.id as role_id')
+            ->select('admins.id, admins.username, admins.email, admins.role_id, admins.is_active, admins.two_factor_enabled, admins.created_at, admins.updated_at, roles.name as role_name, roles.id as role_id')
             ->join('roles', 'roles.id = admins.role_id', 'left')
             ->where('admins.username', $username)
             ->first();
@@ -68,7 +68,7 @@ class AdminModel extends Model {
     public function getPaginatedAdmins($perPage = 10, $offset = 0)
     {
         return $this
-            ->select('admins.*, roles.name as role_name')
+            ->select('admins.id, admins.username, admins.email, admins.role_id, admins.is_active, admins.two_factor_enabled, admins.created_at, admins.updated_at, roles.name as role_name')
             ->join('roles', 'roles.id = admins.role_id', 'left')
             ->orderBy('admins.created_at', 'DESC')
             ->limit($perPage, $offset)

@@ -1,308 +1,89 @@
 <?php
-
 namespace App\Controllers\Api;
-
 use App\Controllers\BaseController;
-use App\Libraries\Utils;
-use App\Models\{RoleModel, ModuleModel, PermissionModel, RoleModulePermissionModel};
+use App\Libraries\{Utils,StaffAccess,StaffChanges,StaffMenus};
+use CodeIgniter\HTTP\ResponseInterface;
 
 class PermissionController extends BaseController
 {
-    protected $roleModel;
-    protected $moduleModel;
-    protected $permissionModel;
-    protected $rmpModel;
-    protected $db;
-
-    public function __construct()
-    {
-        $this->roleModel = new RoleModel();
-        $this->moduleModel = new ModuleModel();
-        $this->permissionModel = new PermissionModel();
-        $this->rmpModel = new RoleModulePermissionModel();
-        $this->db = \Config\Database::connect();
-    }
-
     public function getMenuStructure($roleId)
     {
-        try {
-            $role = $this->roleModel->find($roleId);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', 404);
-            }
-
-            $parentModules = [];
-            
-            // Always add Dashboard (module_id=1) first
-            $dashboard = $this->db->table('modules')->where('id', 1)->get()->getRow(0, 'array');
-            if ($dashboard) {
-                $parentModules[1] = [
-                    'role_id' => (string)$roleId,
-                    'module_info' => [
-                        'id' => 1,
-                        'name' => $dashboard['name'],
-                        'is_sub_module' => false,
-                        'permissions' => [],
-                        'icon' => $dashboard['icon'] ?? '',
-                        'url' => $dashboard['url'] ?? ''
-                    ],
-                    'sub_module_info' => []
-                ];
-            }
-
-            // Get all modules with permissions for this role (excluding Dashboard)
-            $modules = $this->db->table('modules m')
-                ->select('m.id, m.name, m.slug, m.parent_id, m.is_sub_module, m.icon, m.url, m.order, GROUP_CONCAT(rmp.permission_id) as permissions')
-                ->join('role_module_permissions rmp', 'rmp.module_id = m.id AND rmp.role_id = ' . $roleId, 'inner')
-                ->where('m.id !=', 1)
-                ->groupBy('m.id')
-                ->orderBy('m.parent_id', 'ASC')
-                ->orderBy('m.order', 'ASC')
-                ->get()
-                ->getResultArray();
-
-            // Get parent module IDs that have sub-modules with permissions
-            $parentIds = [];
-            foreach ($modules as $module) {
-                if (!empty($module['parent_id'])) {
-                    $parentIds[] = $module['parent_id'];
-                }
-            }
-            
-            // Fetch parent modules
-            if (!empty($parentIds)) {
-                $parents = $this->db->table('modules')
-                    ->whereIn('id', $parentIds)
-                    ->get()
-                    ->getResultArray();
-                
-                foreach ($parents as $parent) {
-                    $parentModules[$parent['id']] = [
-                        'role_id' => (string)$roleId,
-                        'module_info' => [
-                            'id' => (int)$parent['id'],
-                            'name' => $parent['name'],
-                            'is_sub_module' => (bool)$parent['is_sub_module'],
-                            'permissions' => [],
-                            'icon' => $parent['icon'] ?? '',
-                            'url' => $parent['url'] ?? ''
-                        ],
-                        'sub_module_info' => []
-                    ];
-                }
-            }
-            
-            // Add modules with permissions
-            foreach ($modules as $module) {
-                $permissions = !empty($module['permissions']) ? array_map('intval', explode(',', $module['permissions'])) : [];
-                
-                if (empty($module['parent_id'])) {
-                    $parentModules[$module['id']] = [
-                        'role_id' => (string)$roleId,
-                        'module_info' => [
-                            'id' => (int)$module['id'],
-                            'name' => $module['name'],
-                            'is_sub_module' => (bool)$module['is_sub_module'],
-                            'permissions' => $permissions,
-                            'icon' => $module['icon'] ?? '',
-                            'url' => $module['url'] ?? ''
-                        ],
-                        'sub_module_info' => []
-                    ];
-                } else {
-                    $subModuleData = [
-                        'id' => (int)$module['id'],
-                        'name' => $module['name'],
-                        'is_sub_module' => true,
-                        'permissions' => $permissions,
-                        'icon' => $module['icon'] ?? '',
-                        'url' => $module['url'] ?? ''
-                    ];
-                    
-                    if (isset($parentModules[$module['parent_id']])) {
-                        $parentModules[$module['parent_id']]['sub_module_info'][] = $subModuleData;
-                    }
-                }
-            }
-            
-            return Utils::formatApiResponse(array_values($parentModules), 'Menu structure fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
+        $auth=StaffAccess::authorize(); if ($auth instanceof ResponseInterface) return $auth;
+        if ((int)$roleId !== (int)$auth['role_id'] && !StaffAccess::isOwner($auth)) return Utils::formatApiResponse(null,'Only your own menu is available.',403);
+        return Utils::formatApiResponse(StaffMenus::forRole((int)$roleId),'Menu structure fetched successfully');
     }
-
     public function index()
     {
-        try {
-            $roles = $this->roleModel->findAll();
-            $modules = $this->moduleModel->getMenuTree();
-            $permissions = $this->permissionModel->findAll();
-            $map = [];
-            
-            foreach ($this->rmpModel->findAll() as $row) {
-                if (!isset($map[$row['role_id']])) {
-                    $map[$row['role_id']] = [];
-                }
-                if (!isset($map[$row['role_id']][$row['module_id']])) {
-                    $map[$row['role_id']][$row['module_id']] = [];
-                }
-                $map[$row['role_id']][$row['module_id']][] = $row['permission_id'];
-            }
-
-            return Utils::formatApiResponse([
-                'roles' => $roles,
-                'modules' => $modules,
-                'permissions' => $permissions,
-                'assigned' => $map
-            ], 'Permissions fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
+        $db=db_connect();$map=[];
+        foreach ($db->table('role_module_permissions')->get()->getResultArray() as $r) $map[$r['role_id']][$r['module_id']][]=(int)$r['permission_id'];
+        $modules=$db->table('modules')->get()->getResultArray();$tree=[];
+        foreach ($modules as $m) if (empty($m['parent_id'])) { $m['sub_modules']=array_values(array_filter($modules,fn($c)=>(int)($c['parent_id']??0)===(int)$m['id']));$tree[]=$m; }
+        return Utils::formatApiResponse(['roles'=>$db->table('roles')->get()->getResultArray(),'modules'=>$tree,'permissions'=>$db->table('permissions')->get()->getResultArray(),'assigned'=>$map],'Permissions fetched successfully');
     }
-
     public function getRolePermissions($roleId)
     {
-        try {
-            $role = $this->roleModel->find($roleId);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', 404);
-            }
-
-            // Get all modules (excluding Dashboard), with their permissions for this role
-            $modules = $this->db->table('modules m')
-                ->select('m.id, m.name, m.parent_id, m.is_sub_module, GROUP_CONCAT(rmp.permission_id) as permissions')
-                ->join('role_module_permissions rmp', 'rmp.module_id = m.id AND rmp.role_id = ' . $roleId, 'left')
-                ->where('m.id !=', 1)
-                ->groupBy('m.id')
-                ->orderBy('m.parent_id', 'ASC')
-                ->orderBy('m.id', 'ASC')
-                ->get()
-                ->getResultArray();
-
-            $formattedModules = [];
-            foreach ($modules as $module) {
-                $formattedModules[] = [
-                    'id' => (int)$module['id'],
-                    'name' => $module['name'],
-                    'parent_id' => $module['parent_id'] ? (int)$module['parent_id'] : null,
-                    'is_sub_module' => (bool)$module['is_sub_module'],
-                    'permissions' => !empty($module['permissions']) ? array_map('intval', explode(',', $module['permissions'])) : []
-                ];
-            }
-
-            return Utils::formatApiResponse([
-                'role' => $role,
-                'modules' => $formattedModules
-            ], 'Role permissions fetched');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
+        $db=db_connect();$role=$db->table('roles')->where('id',(int)$roleId)->get()->getRowArray();
+        if (!$role) return Utils::formatApiResponse(null,'Role not found.',404);
+        $modules=$db->table('modules')->get()->getResultArray();$grants=$db->table('role_module_permissions')->where('role_id',(int)$roleId)->get()->getResultArray();
+        foreach ($modules as &$module) $module['permissions']=array_map('intval',array_column(array_filter($grants,fn($g)=>(int)$g['module_id']===(int)$module['id']),'permission_id'));
+        unset($module);
+        return Utils::formatApiResponse(['role'=>$role,'modules'=>$modules],'Role permissions fetched');
     }
-
-    public function assign()
-    {
-        try {
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['role_id']) || empty($payload['module_id'])) {
-                return Utils::formatApiResponse(null, 'role_id and module_id are required', 400);
-            }
-
-            $roleId = $payload['role_id'];
-            $moduleId = $payload['module_id'];
-            $permissionIds = $payload['permission_ids'] ?? [];
-
-            if (!$this->roleModel->find($roleId)) {
-                return Utils::formatApiResponse(null, 'Role not found', 404);
-            }
-
-            if (!$this->moduleModel->find($moduleId)) {
-                return Utils::formatApiResponse(null, 'Module not found', 404);
-            }
-
-            $this->rmpModel->removeModulePermissions($roleId, $moduleId);
-
-            if (!empty($permissionIds)) {
-                $this->rmpModel->addPermissions($roleId, $moduleId, $permissionIds);
-            }
-
-            return Utils::formatApiResponse(null, 'Permissions assigned successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
-    }
-
-    public function assignBulk()
-    {
-        try {
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['role_id']) || empty($payload['assignments'])) {
-                return Utils::formatApiResponse(null, 'role_id and assignments are required', 400);
-            }
-
-            $roleId = $payload['role_id'];
-            $assignments = $payload['assignments'];
-
-            if (!$this->roleModel->find($roleId)) {
-                return Utils::formatApiResponse(null, 'Role not found', 404);
-            }
-
-            foreach ($assignments as $assignment) {
-                $moduleId = $assignment['module_id'] ?? null;
-                $permissionIds = $assignment['permission_ids'] ?? [];
-
-                if (!$moduleId) continue;
-                if (!$this->moduleModel->find($moduleId)) continue;
-                
-                // Remove existing permissions for this module
-                $this->rmpModel->removeModulePermissions($roleId, $moduleId);
-                
-                // Add new permissions
-                if (!empty($permissionIds)) {
-                    $this->rmpModel->addPermissions($roleId, $moduleId, $permissionIds);
-                }
-            }
-
-            return Utils::formatApiResponse(null, 'Bulk permissions assigned successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
-    }
-
-    public function removePermission($roleId, $moduleId, $permissionId)
-    {
-        try {
-            $this->rmpModel->where([
-                'role_id' => $roleId,
-                'module_id' => $moduleId,
-                'permission_id' => $permissionId
-            ])->delete();
-
-            return Utils::formatApiResponse(null, 'Permission removed successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
-    }
-
     public function checkPermission()
     {
+        $auth=StaffAccess::authorize(); if ($auth instanceof ResponseInterface) return $auth;
+        $body=$this->request->getJSON(true) ?? [];
+        if ((int)($body['role_id']??0)!==(int)$auth['role_id'] && !StaffAccess::isOwner($auth)) return Utils::formatApiResponse(null,'Only your own permissions may be checked.',403);
+        $db=db_connect();$module=$db->table('modules')->where('id',(int)($body['module_id']??0))->get()->getRowArray();
+        $permission=$db->table('permissions')->where('id',(int)($body['permission_id']??0))->get()->getRowArray();
+        $allowed=$module && $permission && StaffAccess::allowedSlug((int)$body['role_id'],$module['slug'],strtoupper($permission['slug']));
+        return Utils::formatApiResponse(['has_permission'=>(bool)$allowed],'Permission check completed');
+    }
+    public function assign() { return $this->write(false); }
+    public function assignBulk() { return $this->write(true); }
+    private function write(bool $bulk)
+    {
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
         try {
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['role_id']) || empty($payload['module_id']) || empty($payload['permission_id'])) {
-                return Utils::formatApiResponse(null, 'role_id, module_id, and permission_id are required', 400);
-            }
-
-            $hasPermission = $this->rmpModel->hasPermission(
-                $payload['role_id'],
-                $payload['module_id'],
-                $payload['permission_id']
-            );
-
-            return Utils::formatApiResponse(['has_permission' => $hasPermission], 'Permission check completed');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(null, 'Error: ' . $e->getMessage(), 500);
-        }
+            $body=$this->request->getJSON(true) ?? [];
+            StaffChanges::run(function($db,$actor,$ownerRole) use ($body,$bulk){
+                $roleId=(int)($body['role_id']??0);
+                if (!$db->table('roles')->where('id',$roleId)->countAllResults()) throw new \RuntimeException('Role not found.',404);
+                if ($roleId===$ownerRole) throw new \RuntimeException('Owner authority is defined by the reviewed baseline, not editable grants.',409);
+                $assignments=$bulk?($body['assignments']??null):[$body];
+                if (!is_array($assignments) || count($assignments)>100) throw new \RuntimeException('Invalid assignments.',422);
+                $seen=[];$validated=[];
+                // Validate the whole request before deleting any grants.
+                foreach ($assignments as $assignment) {
+                    if (!is_array($assignment)) throw new \RuntimeException('Invalid assignment.',422);
+                    $moduleId=filter_var($assignment['module_id']??null,FILTER_VALIDATE_INT);
+                    $ids=$assignment['permission_ids']??[];
+                    if (!$moduleId || isset($seen[$moduleId]) || !$db->table('modules')->where('id',$moduleId)->countAllResults() || !is_array($ids) || count($ids)>50) throw new \RuntimeException('Invalid or duplicate module assignment.',422);
+                    foreach ($ids as $permissionId) if (!is_int($permissionId) || !$db->table('permissions')->where('id',$permissionId)->countAllResults()) throw new \RuntimeException('Unknown permission.',422);
+                    $seen[$moduleId]=true;$validated[$moduleId]=array_values(array_unique($ids));
+                }
+                foreach ($validated as $moduleId=>$ids) {
+                    $before=$db->table('role_module_permissions')->where('role_id',$roleId)->where('module_id',$moduleId)->get()->getResultArray();
+                    $db->table('role_module_permissions')->where('role_id',$roleId)->where('module_id',$moduleId)->delete();
+                    foreach ($ids as $permissionId) if (!$db->table('role_module_permissions')->insert(['role_id'=>$roleId,'module_id'=>$moduleId,'permission_id'=>$permissionId])) throw new \RuntimeException('Grant update failed.',503);
+                    StaffChanges::audit($db,$actor,'permissions.assigned','role',$roleId,['module_id'=>$moduleId,'before'=>array_column($before,'permission_id'),'after'=>$ids]);
+                }
+            });
+            return Utils::formatApiResponse(null,'Permissions assigned successfully');
+        } catch (\Throwable $e) { return StaffChanges::error($e); }
+    }
+    public function removePermission($roleId,$moduleId,$permissionId)
+    {
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
+        try {
+            StaffChanges::run(function($db,$actor,$ownerRole) use ($roleId,$moduleId,$permissionId){
+                if ((int)$roleId===$ownerRole) throw new \RuntimeException('Owner authority is protected.',409);
+                if (!$db->table('role_module_permissions')->where(['role_id'=>(int)$roleId,'module_id'=>(int)$moduleId,'permission_id'=>(int)$permissionId])->delete()) throw new \RuntimeException('Grant removal failed.',503);
+                StaffChanges::audit($db,$actor,'permissions.removed','role',(int)$roleId,['module_id'=>(int)$moduleId,'permission_id'=>(int)$permissionId]);
+            });
+            return Utils::formatApiResponse(null,'Permission removed successfully');
+        } catch (\Throwable $e) { return StaffChanges::error($e); }
     }
 }

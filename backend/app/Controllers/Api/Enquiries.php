@@ -53,7 +53,7 @@ class Enquiries extends BaseController
             );
         }
 
-        log_message('info', 'Enquiry data: ' . print_r($data, true));
+        // Do not log enquiry bodies or contact details.
 
         $insertData = [
             'name'       => $data['name'] ?? '',
@@ -81,7 +81,7 @@ class Enquiries extends BaseController
             log_message('error', 'Insert exception: ' . $e->getMessage());
             return Utils::formatApiResponse(
                 null,
-                'Failed to submit enquiry: ' . $e->getMessage(),
+                'Failed to submit enquiry',
                 ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
             );
         }

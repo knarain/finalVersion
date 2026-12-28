@@ -8,6 +8,7 @@ use App\Models\AlbumImageModel;
 use App\Models\AlbumAuthCredentialModel;
 use App\Models\AlbumAuthTokenModel;
 use App\Models\CategoryModel;
+use App\Models\AlbumFavoriteModel;
 use App\Libraries\Utils;
 use CodeIgniter\HTTP\ResponseInterface;
 
@@ -18,6 +19,7 @@ class Albums extends BaseController
     protected AlbumAuthCredentialModel $credModel;
     protected AlbumAuthTokenModel $tokenModel;
 
+    protected AlbumFavoriteModel $favoriteModel;
     protected CategoryModel $categoryModel;
 
     public function __construct()
@@ -243,7 +245,7 @@ class Albums extends BaseController
         }
 
         $cred = $this->credModel
-            ->where(['album_id' => $album['id'], 'email' => $email])
+            ->where(['album_id' => $album['id'], 'email' => $email, 'is_active' => 1])
             ->first();
 
         if (!$cred || !password_verify($password, $cred['password_hash'])) {
@@ -271,4 +273,297 @@ class Albums extends BaseController
             'Authentication successful'
         );
     }
+    public function all()
+    {
+        $page = (int) ($this->request->getGet('page') ?? 1);
+        $pageSize = (int) ($this->request->getGet('page_size') ?? 12);
+
+        $result = Utils::getPaginationData(
+            $this->albumModel,
+            ['is_active' => 1],
+            $page,
+            $pageSize,
+            ['created_at' => 'DESC']
+        );
+
+        $data = array_map(fn ($a) => [
+            'id'          => (int) $a['id'],
+            'clientNames' => $a['client_names'],
+            'albumCode'   => $a['album_code'],
+            'eventDate'   => $a['event_date'],
+            'coverImage'  => $a['cover_image'],
+            'isLocked'    => (bool) $a['is_locked'],
+        ], $result['data']);
+
+        return Utils::formatApiResponse(
+            [
+                'albums' => $data,
+                'pagination' => $result['pagination']
+            ],
+            'Albums fetched successfully'
+        );
+    }
+    public function addFavorite($albumId = null)
+    {
+        $this->favoriteModel = new AlbumFavoriteModel();
+        $album = $this->albumModel->find((int) $albumId);
+        if ($denied = \App\Libraries\AlbumGuestAccess::deny($album, $this->request, true)) return $denied;
+        if (!$albumId) {
+            return Utils::formatApiResponse(
+                null,
+                'Album ID required',
+                ResponseInterface::HTTP_BAD_REQUEST
+            );
+        }
+
+        // Get authenticated user (album access user)
+        $tokenData = Utils::getAuthenticatedUser(
+            $this->request,
+            $this->tokenModel,
+            [],
+            true  // For album users
+        );
+
+        if ($tokenData === null) {
+            return Utils::formatApiResponse(
+                null,
+                'Authentication required',
+                ResponseInterface::HTTP_UNAUTHORIZED
+            );
+        }
+
+        // Get image ID from request
+        $json = $this->request->getJSON(true);
+        $imageId = $json['image_id'] ?? null;
+
+        if (!$imageId) {
+            return Utils::formatApiResponse(
+                null,
+                'Image ID is required',
+                ResponseInterface::HTTP_BAD_REQUEST
+            );
+        }
+
+        // Verify the image belongs to the album
+        $image = $this->imageModel->find($imageId);
+        if (!$image || (int) $image['album_id'] !== (int) $albumId) {
+            return Utils::formatApiResponse(
+                null,
+                'Image not found in this album',
+                ResponseInterface::HTTP_NOT_FOUND
+            );
+        }
+
+        // Get email from token
+        $token = str_replace('Bearer ', '', $this->request->getHeaderLine('Authorization'));
+        $albumToken = $this->tokenModel
+            ->where('token', $token)
+            ->where('album_id', $albumId)
+            ->first();
+
+        if (!$albumToken) {
+            return Utils::formatApiResponse(
+                null,
+                'Invalid token for this album',
+                ResponseInterface::HTTP_UNAUTHORIZED
+            );
+        }
+
+        // Get user email from credentials
+        $existingFavorite = $this->favoriteModel
+            ->where('album_id', $albumId)
+            ->where('image_id', $imageId)
+            ->findAll();
+
+        if (count($existingFavorite) > 0) {
+            // Already favorited
+            return Utils::formatApiResponse(
+                null,
+                'Image is already favorited',
+                ResponseInterface::HTTP_CONFLICT
+            );
+        }
+
+        // Get the email associated with this token
+        $credential = $this->credModel->where('album_id', $albumId)->first();
+        if (!$credential) {
+            return Utils::formatApiResponse(
+                null,
+                'Album access credential not found',
+                ResponseInterface::HTTP_NOT_FOUND
+            );
+        }
+
+        // Add favorite
+        $this->favoriteModel->insert([
+            'album_id' => $albumId,
+            'image_id' => $imageId,
+            'email'    => $credential['email'],
+        ]);
+
+        return Utils::formatApiResponse(
+            ['favorite_id' => $this->favoriteModel->insertID()],
+            'Image added to favorites',
+            ResponseInterface::HTTP_CREATED
+        );
+    }
+
+    public function removeFavorite($albumId = null)
+    {
+        $this->favoriteModel = new AlbumFavoriteModel();
+        $album = $this->albumModel->find((int) $albumId);
+        if ($denied = \App\Libraries\AlbumGuestAccess::deny($album, $this->request, true)) return $denied;
+        if (!$albumId) {
+            return Utils::formatApiResponse(
+                null,
+                'Album ID required',
+                ResponseInterface::HTTP_BAD_REQUEST
+            );
+        }
+
+        // Get authenticated user
+        $tokenData = Utils::getAuthenticatedUser(
+            $this->request,
+            $this->tokenModel,
+            [],
+            true
+        );
+
+        if ($tokenData === null) {
+            return Utils::formatApiResponse(
+                null,
+                'Authentication required',
+                ResponseInterface::HTTP_UNAUTHORIZED
+            );
+        }
+
+        // Get image ID from request
+        $json = $this->request->getJSON(true);
+        $imageId = $json['image_id'] ?? null;
+
+        if (!$imageId) {
+            return Utils::formatApiResponse(
+                null,
+                'Image ID is required',
+                ResponseInterface::HTTP_BAD_REQUEST
+            );
+        }
+
+        // Get the email associated with this token
+        $token = str_replace('Bearer ', '', $this->request->getHeaderLine('Authorization'));
+        $albumToken = $this->tokenModel
+            ->where('token', $token)
+            ->where('album_id', $albumId)
+            ->first();
+
+        if (!$albumToken) {
+            return Utils::formatApiResponse(
+                null,
+                'Invalid token for this album',
+                ResponseInterface::HTTP_UNAUTHORIZED
+            );
+        }
+
+        $credential = $this->credModel->where('album_id', $albumId)->first();
+        if (!$credential) {
+            return Utils::formatApiResponse(
+                null,
+                'Album access credential not found',
+                ResponseInterface::HTTP_NOT_FOUND
+            );
+        }
+
+        // Delete favorite
+        $deleted = $this->favoriteModel
+            ->where('album_id', $albumId)
+            ->where('image_id', $imageId)
+            ->where('email', $credential['email'])
+            ->delete();
+
+        if (!$deleted) {
+            return Utils::formatApiResponse(
+                null,
+                'Favorite not found',
+                ResponseInterface::HTTP_NOT_FOUND
+            );
+        }
+
+        return Utils::formatApiResponse(
+            null,
+            'Image removed from favorites',
+            ResponseInterface::HTTP_OK
+        );
+    }
+
+    public function getFavorites($albumId = null)
+    {
+        $this->favoriteModel = new AlbumFavoriteModel();
+        $album = $this->albumModel->find((int) $albumId);
+        if ($denied = \App\Libraries\AlbumGuestAccess::deny($album, $this->request, true)) return $denied;
+        if (!$albumId) {
+            return Utils::formatApiResponse(
+                null,
+                'Album ID required',
+                ResponseInterface::HTTP_BAD_REQUEST
+            );
+        }
+
+        // Get authenticated user
+        $tokenData = Utils::getAuthenticatedUser(
+            $this->request,
+            $this->tokenModel,
+            ['album_id' => $albumId],
+            true
+        );
+
+        if ($tokenData === null) {
+            return Utils::formatApiResponse(
+                null,
+                'Authentication required',
+                ResponseInterface::HTTP_UNAUTHORIZED
+            );
+        }
+
+        // Get the email from credentials
+        $credential = $this->credModel->where('album_id', $albumId)->first();
+        if (!$credential) {
+            return Utils::formatApiResponse(
+                null,
+                'Album access credential not found',
+                ResponseInterface::HTTP_NOT_FOUND
+            );
+        }
+
+        // Get all favorites for this user in this album
+        $favorites = $this->favoriteModel
+            ->where('album_id', $albumId)
+            ->where('email', $credential['email'])
+            ->findAll();
+
+        $favoriteIds = array_map(fn($fav) => (int) $fav['image_id'], $favorites);
+
+        // Get full image details for favorites
+        if (count($favoriteIds) > 0) {
+            $images = $this->imageModel
+                ->where('album_id', $albumId)
+                ->whereIn('id', $favoriteIds)
+                ->orderBy('id', 'ASC')
+                ->findAll();
+        } else {
+            $images = [];
+        }
+
+        $data = array_map(fn ($img) => [
+            'id'       => (int) $img['id'],
+            'fileName' => $img['filename'],
+            'fileUrl'  => $img['file_url'],
+            'caption'  => $img['caption'],
+        ], $images);
+
+        return Utils::formatApiResponse(
+            $data,
+            'Favorite images retrieved successfully'
+        );
+    }
+
 }

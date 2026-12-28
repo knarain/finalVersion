@@ -21,6 +21,7 @@ class DashboardController extends BaseController
      */
     public function analytics()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Dashboard','READ')) return $denied;
         try {
             $totalUsers = $this->db->table('admins')->countAllResults();
             $totalRoles = $this->db->table('roles')->countAllResults();

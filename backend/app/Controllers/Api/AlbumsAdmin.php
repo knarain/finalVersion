@@ -523,6 +523,7 @@ class AlbumsAdmin extends BaseController
 
     public function downloadQR($albumId)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Albums','READ')) return $denied;
         $auth = Utils::getAuthenticatedUser();
         if ($auth instanceof ResponseInterface) {
             return $auth;
@@ -539,7 +540,9 @@ class AlbumsAdmin extends BaseController
 
         try {
             $albumCode = $album['album_code'] ?? 'album' . $albumId;
-            $qrUrl = 'http://localhost:3000/albums/' . $albumCode;
+            $origin = rtrim(config('StaffSecurity')->siteURL, '/');
+            if (!filter_var($origin, FILTER_VALIDATE_URL) || !in_array(parse_url($origin, PHP_URL_SCHEME), ['https','http'], true)) throw new \RuntimeException('Configure staffsecurity.siteURL before generating QR codes.');
+            $qrUrl = $origin . '/albums/' . $albumCode;
             $qrImage = QRCodeHelper::generateQRCode($qrUrl);
 
             return service('response')
@@ -655,5 +658,46 @@ class AlbumsAdmin extends BaseController
         ], $result['data']);
 
         return Utils::formatApiResponse($result, 'Images fetched successfully', 200);
+    }
+    public function toggleDownload($albumId)
+    {
+        if ($denied = \App\Libraries\StaffAccess::deny('Albums', 'UPDATE')) return $denied;
+        $auth = Utils::getAuthenticatedUser();
+        if ($auth instanceof ResponseInterface) {
+            return $auth;
+        }
+
+        if (($auth['auth_type'] ?? '') !== 'admin') {
+            return Utils::formatApiResponse(null, 'Admin access required', 403);
+        }
+
+        $roleId = $auth['role_id'] ?? null;
+        if (!$roleId || !Utils::checkPermission($roleId, 'Albums', 'UPDATE')) {
+            return Utils::formatApiResponse(null, 'You do not have permission', 403);
+        }
+
+        $album = $this->albumModel->find($albumId);
+        if (!$album) {
+            return Utils::formatApiResponse(null, 'Album not found', 404);
+        }
+
+        $payload = $this->request->getJSON(true);
+        if (isset($payload['is_download']) && !in_array($payload['is_download'], [0, 1, false, true], true)) return Utils::formatApiResponse(null, 'is_download must be a boolean or 0/1.', 422);
+        $isDownload = isset($payload['is_download']) ? (int) $payload['is_download'] : (($album['is_download'] ?? 1) ? 0 : 1);
+
+        $this->albumModel->update($albumId, ['is_download' => $isDownload]);
+
+        ActionLogHelper::logAction(
+            'Toggled Album Download',
+            "Album ID {$albumId} download status changed to: " . ($isDownload ? 'Enabled' : 'Disabled'),
+            'Admin',
+            $albumId,
+            $auth['id']
+        );
+
+        return Utils::formatApiResponse(
+            ['is_download' => $isDownload],
+            $isDownload ? 'Download enabled successfully' : 'Download disabled successfully'
+        );
     }
 }

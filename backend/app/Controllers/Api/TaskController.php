@@ -19,6 +19,7 @@ class TaskController extends BaseController
 
     public function index()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Tasks','READ')) return $denied;
         try {
             $tasks = $this->taskModel->orderBy('date', 'DESC')->findAll();
             return Utils::formatApiResponse(['data' => $tasks], 'Tasks fetched successfully');
@@ -29,6 +30,7 @@ class TaskController extends BaseController
 
     public function create()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Tasks','CREATE')) return $denied;
         try {
             $payload = $this->request->getJSON(true);
 
@@ -40,7 +42,7 @@ class TaskController extends BaseController
                 'date' => $payload['date'],
                 'task' => $payload['task'],
                 'status' => $payload['status'] ?? 'Pending',
-                'status_updated_by' => $payload['status_updated_by'] ?? null,
+                'status_updated_by' => Utils::getAuthenticatedUser()['username'],
             ];
 
             $this->taskModel->insert($data);
@@ -61,6 +63,7 @@ class TaskController extends BaseController
 
     public function update($id)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Tasks','UPDATE')) return $denied;
         try {
             $payload = $this->request->getJSON(true);
 
@@ -73,7 +76,7 @@ class TaskController extends BaseController
             if (isset($payload['date'])) $data['date'] = $payload['date'];
             if (isset($payload['task'])) $data['task'] = $payload['task'];
             if (isset($payload['status'])) $data['status'] = $payload['status'];
-            if (isset($payload['status_updated_by'])) $data['status_updated_by'] = $payload['status_updated_by'];
+            $data['status_updated_by'] = Utils::getAuthenticatedUser()['username'];
 
             if (isset($payload['status']) && $payload['status'] !== $task['status']) {
                 EmailHelper::sendTaskStatusNotification(
@@ -81,7 +84,7 @@ class TaskController extends BaseController
                     $task['task'],
                     $task['status'],
                     $payload['status'],
-                    $payload['status_updated_by'] ?? 'System'
+                    Utils::getAuthenticatedUser()['username']
                 );
 
                 ActionLogHelper::logAction(
@@ -101,6 +104,7 @@ class TaskController extends BaseController
 
     public function delete($id)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Tasks','DELETE')) return $denied;
         try {
             $task = $this->taskModel->find($id);
             if (!$task) {

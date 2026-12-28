@@ -2,8 +2,6 @@
 
 namespace App\Libraries;
 
-use Defuse\Crypto\Crypto;
-use Defuse\Crypto\Key;
 use CodeIgniter\Model;
 use App\Models\CaptchaModel;
 
@@ -27,7 +25,7 @@ class Utils
     }
 
     /* =====================================================
-     * Authenticated User (Admin / User via Fernet)
+     * Authenticated staff session or separate album guest token
      * ===================================================== */
     public static function getAuthenticatedUser($request = null, $tokenModel = null, array $filters = [])
     {
@@ -52,81 +50,11 @@ class Utils
             return $tokenData;
         }
         
-        // Original admin/user token validation (NO EXPIRY CLEANUP)
-        $request = service('request');
-        $authHeader = $request->getHeaderLine('Authorization');
-
-        if (! $authHeader) {
-            return self::formatApiResponse(
-                null,
-                'Missing token',
-                401
-            );
-        }
-
-        // Bearer token support
-        $token = str_starts_with($authHeader, 'Bearer ')
-            ? substr($authHeader, 7)
-            : $authHeader;
-
         try {
-            $key = \Defuse\Crypto\Key::loadFromAsciiSafeString('def0000043592e7bc56f00ca4643a1e6a1d4b0cde5dabe89c84d7c4cba1894f2041cc2f3ffbe4f63b5b63b96f38bbdcf1230a4d002b951cb0ea51261822b40110d9847c9');
-
-            $decrypted = \Defuse\Crypto\Crypto::decrypt($token, $key);
-            $data = json_decode($decrypted, true);
-
-            if (! isset($data['id'], $data['type'])) {
-                throw new \Exception('Invalid token payload');
-            }
-
-            // ✅ ADMIN TOKEN (NO EXPIRY)
-            if ($data['type'] === 'admin') {
-                $model = new \App\Models\AdminModel();
-                $admin = $model
-                    ->where('id', $data['id'])
-                    ->where('username', $data['username'] ?? null)
-                    ->first();
-
-                if (! $admin) {
-                    return self::formatApiResponse(
-                        null,
-                        'Admin not found',
-                        401
-                    );
-                }
-
-                $admin['auth_type'] = 'admin';
-                return $admin;
-            }
-
-            // ✅ USER TOKEN (NO EXPIRY)
-            if ($data['type'] === 'user') {
-                $model = new \App\Models\UserModel();
-                $user = $model
-                    ->where('id', $data['id'])
-                    ->where('email', $data['email'] ?? null)
-                    ->first();
-
-                if (! $user) {
-                    return self::formatApiResponse(
-                        null,
-                        'User not found',
-                        401
-                    );
-                }
-
-                $user['auth_type'] = 'user';
-                return $user;
-            }
-
-            throw new \Exception('Unknown token type');
-
+            $admin = (new StaffSessions())->authenticate($request ?: service('request'));
+            return $admin ?? self::formatApiResponse(null,'Staff session is missing, expired or revoked.',401);
         } catch (\Throwable $e) {
-            return self::formatApiResponse(
-                null,
-                'Invalid token: ' . $e->getMessage(),
-                401
-            );
+            return self::formatApiResponse(null,'Staff security configuration is unavailable.',503);
         }
     }
 
@@ -397,7 +325,7 @@ class Utils
             
             $result = $email->send();
             if (!$result) {
-                log_message('error', 'Email send failed: ' . $email->printDebugger());
+                log_message('error', 'Email delivery failed.');
             }
             return $result;
         } catch (\Throwable $e) {
@@ -556,74 +484,8 @@ class Utils
         (new \App\Models\LoginAttemptModel())->where('ip_address', $ip)->delete();
     }
 
-public static function send2FACode(int $userId, string $email)
-{
-    $code = random_int(100000, 999999);
-    $model = new \App\Models\TwoFactorCodeModel();
-
-    $model->where('user_id', $userId)->delete();
-
-    $model->insert([
-        'user_id'   => $userId,
-        'code'      => $code,
-        'expires_at'=> date('Y-m-d H:i:s', time() + 600),
-        'created_at'=> date('Y-m-d H:i:s')
-    ]);
-
-    service('email')
-        ->setTo($email)
-        ->setSubject('Your 2FA Code')
-        ->setMessage("Your verification code is: {$code}")
-        ->send();
-}
-
-    public static function verify2FA(int $userId, string $code)
+    public static function checkPermission(int $roleId,string $moduleName,string $permissionType): bool
     {
-        $model = new \App\Models\TwoFactorCodeModel();
-        $row = $model->where('user_id', $userId)->first();
-
-        if (! $row) return '2FA code not found';
-        if (strtotime($row['expires_at']) < time()) return '2FA expired';
-        if ($row['code'] !== $code) return 'Invalid 2FA code';
-
-        $model->delete($row['id']);
-        return true;
+        return StaffAccess::allowed($roleId,$moduleName,$permissionType);
     }
-    
-    public static function checkPermission(
-        int $roleId,
-        string $moduleName,
-        string $permissionType
-    ): bool {
-        // If roleId is 1 (Admin), always allow
-        if ($roleId === 1) {
-            return true;
-        }
-        
-        $db = \Config\Database::connect();
-        
-        $permissionMap = [
-            'READ' => 1,
-            'CREATE' => 2,
-            'UPDATE' => 3,
-            'DELETE' => 4
-        ];
-        
-        $permissionId = $permissionMap[$permissionType] ?? null;
-        if (!$permissionId) {
-            return false;
-        }
-
-        $count = $db->table('role_module_permissions rmp')
-            ->join('modules m', 'm.id = rmp.module_id')
-            ->where([
-                'rmp.role_id' => $roleId,
-                'm.name' => $moduleName,
-                'rmp.permission_id' => $permissionId
-            ])
-            ->countAllResults();
-        
-        return $count > 0;
-    }
-
 }
