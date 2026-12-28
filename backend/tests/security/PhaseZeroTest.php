@@ -283,5 +283,23 @@ final class PhaseZeroTest extends CIUnitTestCase
   $value=json_decode($r->response()->getBody(),true)['results'];
   $this->assertArrayHasKey('data',$value);$this->assertArrayHasKey('pagination',$value);
  }
+
+ public function testProductionEnquiryContractPreservesConfirmedRecordId(): void {
+  $mail=new class {public function __call($name,$args){return $this;}public function send(){return true;}};
+  \Config\Services::injectMock('email',$mail);
+  $payload=['name'=>'Fixture Guest','email'=>'fixture@example.test','phone'=>'1234567890','eventType'=>'Wedding','eventDate'=>'2027-01-01','message'=>'Fixture enquiry only'];
+  $ids=[];
+  foreach([1,2] as $attempt){
+   $r=$this->api('POST','api/enquiries',null,$payload);$r->assertStatus(201);
+   $value=json_decode($r->response()->getBody(),true)['results'];
+   $this->assertIsInt($value['id']);$this->assertGreaterThan(0,$value['id']);
+   $this->assertSame($payload['email'],$this->db->table('enquiries')->where('id',$value['id'])->get()->getRowArray()['email']);
+   $ids[]=$value['id'];
+  }
+  $this->assertNotSame($ids[0],$ids[1]);
+  $this->api('GET','api/admin/enquiries')->assertStatus(401);
+  $r=$this->api('GET','api/admin/enquiries',$this->owner);$r->assertOK();
+  $this->assertCount(2,json_decode($r->response()->getBody(),true)['results']);
+ }
 }
 

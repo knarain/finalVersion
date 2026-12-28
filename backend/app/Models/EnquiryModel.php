@@ -8,6 +8,7 @@ class EnquiryModel extends Model
 {
     protected $table = 'enquiries';
     protected $primaryKey = 'id';
+    protected $useAutoIncrement = true;
 
     protected $allowedFields = [
         'name',
