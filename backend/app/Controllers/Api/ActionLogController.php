@@ -22,6 +22,7 @@ class ActionLogController extends BaseController
      */
     public function getLogs()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Action Logs','READ')) return $denied;
         $auth = Utils::getAuthenticatedUser();
         if ($auth instanceof ResponseInterface) {
             return $auth;
@@ -45,7 +46,7 @@ class ActionLogController extends BaseController
             ['action_name', 'description', 'action_applied_for']
         );
 
-        return Utils::formatApiResponse($result['data'], 'Action logs fetched successfully', 200);
+        return Utils::formatApiResponse($result, 'Action logs fetched successfully', 200);
     }
 
     /**
@@ -54,6 +55,7 @@ class ActionLogController extends BaseController
      */
     public function getLogsByAdmin($adminId)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Action Logs','READ')) return $denied;
         $auth = Utils::getAuthenticatedUser();
         if ($auth instanceof ResponseInterface) {
             return $auth;
@@ -77,7 +79,7 @@ class ActionLogController extends BaseController
             ['action_name', 'description']
         );
 
-        return Utils::formatApiResponse($result['data'], 'Admin logs fetched successfully', 200);
+        return Utils::formatApiResponse($result, 'Admin logs fetched successfully', 200);
     }
 
     /**
@@ -86,6 +88,7 @@ class ActionLogController extends BaseController
      */
     public function getLogsByAction($actionName)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Action Logs','READ')) return $denied;
         $auth = Utils::getAuthenticatedUser();
         if ($auth instanceof ResponseInterface) {
             return $auth;
@@ -109,7 +112,7 @@ class ActionLogController extends BaseController
             ['description']
         );
 
-        return Utils::formatApiResponse($result['data'], 'Action logs fetched successfully', 200);
+        return Utils::formatApiResponse($result, 'Action logs fetched successfully', 200);
     }
 
     /**
@@ -118,6 +121,7 @@ class ActionLogController extends BaseController
      */
     public function getLogsByDateRange()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Action Logs','READ')) return $denied;
         $auth = Utils::getAuthenticatedUser();
         if ($auth instanceof ResponseInterface) {
             return $auth;
@@ -152,6 +156,6 @@ class ActionLogController extends BaseController
             'action_date'
         );
 
-        return Utils::formatApiResponse($result['data'], 'Date range logs fetched successfully', 200);
+        return Utils::formatApiResponse($result, 'Date range logs fetched successfully', 200);
     }
 }

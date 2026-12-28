@@ -5,7 +5,7 @@ use CodeIgniter\Model;
 class AlbumModel extends Model {
     protected $table = 'albums';
     protected $primaryKey = 'id';
-    protected $allowedFields = ['client_names', 'event_date', 'category_id', 'date', 'cover_image', 'is_locked', 'is_active', 'album_code'];
+    protected $allowedFields = ['client_names', 'event_date', 'category_id', 'date', 'cover_image', 'is_locked', 'is_active', 'album_code', 'is_download'];
     protected $returnType = 'array';
     protected $useTimestamps = true;
     protected $createdField = 'created_at';

@@ -70,6 +70,24 @@ export default function AlbumClient() {
     }
   }, [])
 
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  async function downloadPhoto(image: Image, quality: string) {
+    setDownloadError(null)
+    try {
+      const session = albumSessions().get(code)
+      const {data} = await axios.get(backendBase + "/api/images/download/" + image.id + "/" + quality, {
+        responseType: "blob", headers: session ? {Authorization: "Bearer " + session.token} : {}, timeout: 60000,
+      })
+      const url = URL.createObjectURL(data)
+      const link = document.createElement("a")
+      link.href = url; link.download = (quality === "hd" ? "HD_" : "Normal_") + image.fileName
+      document.body.appendChild(link); link.click(); link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch {
+      setDownloadError("Download unavailable. Check your album access and try again.")
+    }
+  }
+
   async function authenticate(email: string, password: string, captcha_id: string, captcha_text: string) {
     const {data} = await axios.post(backendBase + "/api/albums/code/" + code + "/authenticate",
       {email, password, captcha_id, captcha_text})
@@ -356,11 +374,13 @@ export default function AlbumClient() {
             <span aria-live="polite">{activeIndex+1} / {images.length}</span>
             <button aria-label="Next image" onClick={()=>step(1)}><ChevronRight/></button>
             {activeImage.isDownload === true && ["normal", "hd"].map(quality =>
-              <a key={quality} download href={backendBase + "/api/images/download/" + activeImage.id + "/" + quality}>
+              <a key={quality} download href={backendBase + "/api/images/download/" + activeImage.id + "/" + quality}
+                onClick={event => {event.preventDefault(); void downloadPhoto(activeImage, quality)}}>
                 Download {quality.toUpperCase()}
               </a>)}
           </div>
         </Details>}
+        {downloadError && <p role="alert" className="text-center mt-4">{downloadError}</p>}
         {refreshWarning && <p role="status" className="text-center text-gray-400 text-sm mt-5">
           Refresh delayed. Your displayed photographs have been kept. <button onClick={() => refresh.current()}>Retry refresh</button>
         </p>}

@@ -1,288 +1,73 @@
 <?php
-
 namespace App\Controllers\Api;
-
 use App\Controllers\BaseController;
-use App\Libraries\Utils;
-use App\Models\RoleModel;
-use CodeIgniter\HTTP\ResponseInterface;
+use App\Libraries\{Utils,StaffAccess,StaffChanges,StaffSessions};
 
 class RoleController extends BaseController
 {
-    protected RoleModel $roleModel;
-
-    public function __construct()
-    {
-        $this->roleModel = new RoleModel();
-    }
-
-    /**
-     * GET: Get all roles with their status
-     * GET /api/roles
-     */
     public function index()
     {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Roles', 'READ')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $roles = $this->roleModel->findAll();
-            return Utils::formatApiResponse($roles, 'Roles fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching roles: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+        if ($denied=StaffAccess::deny('Roles')) return $denied;
+        return Utils::formatApiResponse(db_connect()->table('roles')->get()->getResultArray(),'Roles fetched successfully');
     }
-
-    /**
-     * GET: Get single role by ID
-     * GET /api/roles/{id}
-     */
     public function show($id)
     {
-        try {
-            $role = $this->roleModel->find($id);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            return Utils::formatApiResponse($role, 'Role fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching role: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+        if ($denied=StaffAccess::deny('Roles')) return $denied;
+        $row=db_connect()->table('roles')->where('id',(int)$id)->get()->getRowArray();
+        return $row ? Utils::formatApiResponse($row,'Role fetched successfully') : Utils::formatApiResponse(null,'Role not found.',404);
     }
-
-    /**
-     * POST: Create new role
-     * POST /api/roles
-     * Body: { "name": "string", "description": "string" }
-     */
-    public function create()
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Roles', 'CREATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['name'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Role name is required',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            // Check if role already exists
-            $existing = $this->roleModel->where('name', $payload['name'])->first();
-            if ($existing) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Role with this name already exists',
-                    ResponseInterface::HTTP_CONFLICT
-                );
-            }
-
-            $data = [
-                'name' => trim($payload['name']),
-                'description' => $payload['description'] ?? null,
-                'is_active' => 1
-            ];
-
-            $roleId = $this->roleModel->insert($data);
-
-            return Utils::formatApiResponse(
-                ['id' => $roleId, ...$data],
-                'Role created successfully',
-                ResponseInterface::HTTP_CREATED
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error creating role: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    /**
-     * PUT: Update role
-     * PUT /api/roles/{id}
-     * Body: { "name": "string", "description": "string", "is_active": boolean }
-     */
-    public function update($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Roles', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $role = $this->roleModel->find($id);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $payload = $this->request->getJSON(true);
-
-            // Check if new name already exists
-            if (!empty($payload['name']) && $payload['name'] !== $role['name']) {
-                $existing = $this->roleModel->where('name', $payload['name'])->first();
-                if ($existing) {
-                    return Utils::formatApiResponse(
-                        null,
-                        'Role with this name already exists',
-                        ResponseInterface::HTTP_CONFLICT
-                    );
-                }
-            }
-
-            $data = [];
-            if (!empty($payload['name'])) $data['name'] = trim($payload['name']);
-            if (isset($payload['description'])) $data['description'] = $payload['description'];
-            if (isset($payload['is_active'])) $data['is_active'] = $payload['is_active'] ? 1 : 0;
-
-            $this->roleModel->update($id, $data);
-
-            return Utils::formatApiResponse(
-                $this->roleModel->find($id),
-                'Role updated successfully'
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error updating role: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    /**
-     * DELETE: Delete role
-     * DELETE /api/roles/{id}
-     */
-    public function delete($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Roles', 'DELETE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $role = $this->roleModel->find($id);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            // Check if any admin uses this role
-            $adminCount = $this->db->table('admins')
-                ->where('role_id', $id)
-                ->countAllResults();
-
-            if ($adminCount > 0) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Cannot delete role. ' . $adminCount . ' admin(s) are using this role.',
-                    ResponseInterface::HTTP_CONFLICT
-                );
-            }
-
-            $this->roleModel->delete($id);
-
-            return Utils::formatApiResponse(null, 'Role deleted successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error deleting role: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    /**
-     * PATCH: Toggle role active status
-     * PATCH /api/roles/{id}/toggle-status
-     */
-    public function toggleStatus($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Roles', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $role = $this->roleModel->find($id);
-            if (!$role) {
-                return Utils::formatApiResponse(null, 'Role not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $newStatus = $role['is_active'] ? 0 : 1;
-            $this->roleModel->update($id, ['is_active' => $newStatus]);
-
-            return Utils::formatApiResponse(
-                ['is_active' => $newStatus],
-                'Role status updated successfully'
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error updating status: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    /**
-     * GET: Get active roles only
-     * GET /api/roles/status/active
-     */
     public function getActiveRoles()
     {
+        if ($denied=StaffAccess::deny('Roles')) return $denied;
+        return Utils::formatApiResponse(db_connect()->table('roles')->where('is_active',1)->get()->getResultArray(),'Active roles fetched successfully');
+    }
+    public function create() { return $this->mutate('create'); }
+    public function update($id) { return $this->mutate('update',(int)$id); }
+    public function toggleStatus($id) { return $this->mutate('status',(int)$id); }
+    public function delete($id) { return $this->mutate('delete',(int)$id); }
+    private function mutate(string $operation,int $id=0)
+    {
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
         try {
-            $roles = $this->roleModel->getActiveRoles();
-            return Utils::formatApiResponse($roles, 'Active roles fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching active roles: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+            $body=$this->request->getJSON(true) ?? [];
+            $result=StaffChanges::run(function($db,$actor,$ownerRole) use ($operation,$id,$body){
+                $old=$id ? $db->table('roles')->where('id',$id)->get()->getRowArray() : null;
+                if ($id && !$old) throw new \RuntimeException('Role not found.',404);
+                $data=[];
+                if ($operation === 'create' || isset($body['name'])) {
+                    $name=$body['name'] ?? '';
+                    if (!is_string($name) || strlen(trim($name))<1 || strlen($name)>100) throw new \RuntimeException('Role name must contain 1?100 characters.',422);
+                    $data['name']=trim($name);
+                }
+                if (isset($body['description'])) {
+                    if (!is_string($body['description']) || strlen($body['description'])>2000) throw new \RuntimeException('Role description is invalid.',422);
+                    $data['description']=$body['description'];
+                }
+                if ($operation === 'create') $data['is_active']=1;
+                if (array_key_exists('is_active',$body)) {
+                    if (!in_array($body['is_active'],[true,false,0,1],true)) throw new \RuntimeException('is_active must be boolean.',422);
+                    $data['is_active']=$body['is_active']?1:0;
+                }
+                if ($operation === 'status') $data['is_active']=empty($old['is_active'])?1:0;
+                // The baseline's Owner role itself cannot be disabled, deleted or renamed.
+                if ($id === $ownerRole && ($operation==='delete' || isset($data['name']) && $data['name']!==$old['name'] || isset($data['is_active']) && !$data['is_active'])) throw new \RuntimeException('The configured Owner role is protected.',409);
+                if (isset($data['name']) && $db->table('roles')->where('name',$data['name'])->where('id !=',$id)->countAllResults()) throw new \RuntimeException('Role name already exists.',409);
+                if ($operation==='create') {
+                    if (!$db->table('roles')->insert($data)) throw new \RuntimeException('Role creation failed.',503);
+                    $target=(int)$db->insertID();
+                } else {
+                    $target=$id;
+                    if ($operation==='delete') {
+                        if ($db->table('admins')->where('role_id',$id)->countAllResults()) throw new \RuntimeException('Role is assigned to staff.',409);
+                        $db->table('role_module_permissions')->where('role_id',$id)->delete();
+                        if (!$db->table('roles')->where('id',$id)->delete()) throw new \RuntimeException('Role deletion failed.',503);
+                    } elseif ($data && !$db->table('roles')->where('id',$id)->update($data)) throw new \RuntimeException('Role update failed.',503);
+                    if (isset($data['is_active']) && !$data['is_active']) foreach ($db->table('admins')->where('role_id',$id)->get()->getResultArray() as $u) (new StaffSessions($db))->revokeAdmin((int)$u['id']);
+                }
+                StaffChanges::audit($db,$actor,'role.'.$operation,'role',$target,['before'=>$old,'after'=>$operation==='delete'?null:$data]);
+                return $operation==='delete'?null:$db->table('roles')->where('id',$target)->get()->getRowArray();
+            });
+            return Utils::formatApiResponse($result,'Role change saved.',$operation==='create'?201:200);
+        } catch (\Throwable $e) { return StaffChanges::error($e); }
     }
 }

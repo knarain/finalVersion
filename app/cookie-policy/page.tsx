@@ -9,7 +9,7 @@ export default function CookiePolicy(){
     <h1>Cookie Policy</h1>
     <p>This page describes storage used by the website frontend. Our hosting provider and PHP backend may also use operational cookies; their complete server-side inventory has not been verified here.</p>
     <h2>Sign-in and album access</h2>
-    <p>Admin sign-in uses adminToken and roleId cookies, currently set for seven days. Related authentication and menu information is also kept in local storage. Protected album access is stored in your browser so the album can validate its existing access session. Rejecting or clearing authentication storage can sign you out or require album authentication again.</p>
+    <p>Staff sign-in uses a bearer session stored in local storage, with a default server-enforced lifetime of eight hours. Sign-out, revocation and security changes can end it sooner. Menu information is also kept in local storage; it does not grant server permissions. Protected album access is stored in your browser so the album can validate its existing access session. Rejecting or clearing authentication storage can sign you out or require album authentication again.</p>
     <h2>Preferences and updates</h2>
     <p>Browser storage may remember sidebar state and communicate photo updates between tabs. Your album sort and grid choices are kept in the page URL. This notice stores only its acknowledgement under rashmi-cookie-notice-v1 until you clear it.</p>
     <h2>Optional tracking</h2>

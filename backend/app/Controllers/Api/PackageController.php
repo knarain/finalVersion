@@ -28,6 +28,7 @@ class PackageController extends BaseController
 
     public function adminIndex()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Packages','READ')) return $denied;
         try {
             $packages = $this->packageModel->findAll();
             return Utils::formatApiResponse(['data' => $packages], 'Packages fetched successfully');
@@ -38,10 +39,13 @@ class PackageController extends BaseController
 
     public function create()
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Packages','CREATE')) return $denied;
         try {
             $payload = $this->request->getJSON(true);
+            if (!is_array($payload)) return Utils::formatApiResponse(null,'Invalid JSON request.',400);
+            if (array_key_exists('price',$payload) && (!is_scalar($payload['price']) || is_bool($payload['price']) || !preg_match('/^[0-9]{1,8}(?:\\.[0-9]{1,2})?$/D',(string)$payload['price']))) return Utils::formatApiResponse(null,'Price must be a non-negative amount with at most two decimal places.',422);
 
-            if (empty($payload['category']) || empty($payload['name']) || empty($payload['price'])) {
+            if (empty($payload['category']) || empty($payload['name']) || !isset($payload['price'])) {
                 return Utils::formatApiResponse(null, 'category, name, and price are required', 400);
             }
 
@@ -71,8 +75,11 @@ class PackageController extends BaseController
 
     public function update($id)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Packages','UPDATE')) return $denied;
         try {
             $payload = $this->request->getJSON(true);
+            if (!is_array($payload)) return Utils::formatApiResponse(null,'Invalid JSON request.',400);
+            if (array_key_exists('price',$payload) && (!is_scalar($payload['price']) || is_bool($payload['price']) || !preg_match('/^[0-9]{1,8}(?:\\.[0-9]{1,2})?$/D',(string)$payload['price']))) return Utils::formatApiResponse(null,'Price must be a non-negative amount with at most two decimal places.',422);
 
             $package = $this->packageModel->find($id);
             if (!$package) {
@@ -102,6 +109,7 @@ class PackageController extends BaseController
 
     public function delete($id)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Packages','DELETE')) return $denied;
         try {
             $package = $this->packageModel->find($id);
             if (!$package) {
@@ -124,6 +132,7 @@ class PackageController extends BaseController
 
     public function toggleStatus($id)
     {
+        if ($denied=\App\Libraries\StaffAccess::deny('Packages','UPDATE')) return $denied;
         try {
             $package = $this->packageModel->find($id);
             if (!$package) {

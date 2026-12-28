@@ -56,6 +56,8 @@ export default function AdminLogin() {
     }
   };
 
+  const [loginChallenge, setLoginChallenge] = useState('');
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -70,6 +72,7 @@ export default function AdminLogin() {
       if (requires2FA) {
         payload['2fa_code'] = twoFactorCode;
         payload['admin_id'] = adminId;
+        payload['login_challenge'] = loginChallenge;
       } else {
         payload['username'] = username;
         payload['password'] = password;
@@ -85,6 +88,7 @@ export default function AdminLogin() {
 
       if (res.data.results?.requires_2fa) {
         setAdminId(res.data.results.admin_id);
+        setLoginChallenge(res.data.results.login_challenge);
         setRequires2FA(true);
         setTwoFactorCode('');
         setError('2FA code sent to your email');
@@ -95,12 +99,10 @@ export default function AdminLogin() {
         const token = res.data.results.token;
         const roleId = res.data.results.admin.role_id;
         
-        // Store in cookies
-        document.cookie = `adminToken=${token}; path=/; max-age=604800`;
-        document.cookie = `roleId=${roleId}; path=/; max-age=604800`;
-        
-        // Also store in localStorage for backup
-        localStorage.setItem('adminExpiresAt', String(Date.now() + 604800000));
+        // Staff APIs use a server-expiring bearer session; do not duplicate it in cookies.
+        document.cookie = 'adminToken=; path=/; max-age=0';
+        document.cookie = 'roleId=; path=/; max-age=0';
+        localStorage.setItem('adminExpiresAt', String(Date.now() + Number(res.data.results.expires_in) * 1000));
         localStorage.setItem('adminToken', token);
         localStorage.setItem('adminUsername', res.data.results.admin.username);
         localStorage.setItem('roleId', roleId);
@@ -255,6 +257,7 @@ export default function AdminLogin() {
                   setRequires2FA(false);
                   setTwoFactorCode('');
                   setAdminId('');
+                  setLoginChallenge('');
                   loadCaptcha();
                 }}
                 className="w-full py-2 text-gray-400 hover:text-white text-sm"

@@ -11,6 +11,7 @@ use CodeIgniter\Router\RouteCollection;
 // ========================================
 $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
     $routes->post('admin/login', 'Admin::login');
+    $routes->post('admin/logout', 'Admin::logout');
     $routes->get('admin/captcha', 'Admin::captcha');
     $routes->get('admin/profile-settings', 'Admin::profileSettings');
     $routes->put('admin/profile-update', 'Admin::profileUpdate');
@@ -31,7 +32,7 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
 });
 
 // ========================================
-// PERMISSION MANAGEMENT ROUTES (NO FILTER)
+// PERMISSION MANAGEMENT ROUTES (STAFF FILTER + CONTROLLER CHECKS)
 // ========================================
 $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
     $routes->post('permissions/assign', 'PermissionController::assign');
@@ -44,7 +45,7 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
 });
 
 // ========================================
-// ROLE MANAGEMENT ROUTES (NO FILTER - CHECKED IN CONTROLLER)
+// ROLE MANAGEMENT ROUTES (STAFF FILTER + CONTROLLER CHECKS)
 // ========================================
 $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
     $routes->get('roles/status/active', 'RoleController::getActiveRoles');
@@ -57,7 +58,7 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
 });
 
 // ========================================
-// USER MANAGEMENT ROUTES (NO FILTER - CHECKED IN CONTROLLER)
+// USER MANAGEMENT ROUTES (STAFF FILTER + CONTROLLER CHECKS)
 // ========================================
 $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
     $routes->get('users/status/active', 'UserController::getActiveUsers');
@@ -73,14 +74,11 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
 });
 
 // ========================================
-// ADMIN CONTENT ROUTES (NO FILTER - CHECKED IN CONTROLLER)
+// ADMIN CONTENT ROUTES (STAFF FILTER + CONTROLLER CHECKS)
 // ========================================
 $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes) {
     $routes->get('admin/enquiries', 'Enquiries::index');
     $routes->post('admin/enquiries', 'Enquiries::store');
-    $routes->get('admin/enquiries/(:num)', 'Enquiries::show/$1');
-    $routes->put('admin/enquiries/(:num)', 'Enquiries::update/$1');
-    $routes->delete('admin/enquiries/(:num)', 'Enquiries::delete/$1');
     
     $routes->get('admin/albums', 'AlbumsAdmin::index');
     $routes->get('admin/albums/(:num)', 'AlbumsAdmin::show/$1');
@@ -157,4 +155,17 @@ $routes->group('api', ['namespace' => 'App\\Controllers\\Api'], function($routes
     $routes->get('gallery-preferences', 'AlbumGallerySettings::index');
     $routes->get('admin/gallery-preferences', 'AlbumGallerySettings::adminIndex');
     $routes->put('admin/gallery-preferences', 'AlbumGallerySettings::update');
+});
+
+// Existing staging album features, guarded by the Phase 0 policy and album token checks.
+$routes->group('api', ['namespace' => 'App\Controllers\Api'], function ($routes) {
+    $routes->get('albums/all', 'Albums::all');
+    $routes->patch('admin/albums/(:num)/download', 'AlbumsAdmin::toggleDownload/$1');
+    $routes->post('albums/(:num)/favorites', 'Albums::addFavorite/$1');
+    $routes->delete('albums/(:num)/favorites', 'Albums::removeFavorite/$1');
+    $routes->get('albums/(:num)/favorites', 'Albums::getFavorites/$1');
+    $routes->get('albums/(:num)/comments', 'AlbumComments::index/$1');
+    $routes->post('albums/comments', 'AlbumComments::create');
+    $routes->delete('albums/comments/(:num)', 'AlbumComments::delete/$1');
+    $routes->get('images/download/(:num)/(:alpha)', 'ImageDownloadController::download/$1/$2');
 });

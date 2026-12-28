@@ -48,7 +48,19 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
   const parts = pathname.split("/").filter(Boolean).slice(1)
   const title = /^\/admin\/albums\/\d+\/?$/.test(pathname) ? `Album ${parts[parts.length - 1]}` : (parts[parts.length - 1] || "Dashboard").replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())
 
-  function logout() {
+  async function logout() {
+    const token = adminToken()
+    if (token) {
+      try {
+        await axios.post(adminApi + "/logout", {}, {headers:{Authorization:"Bearer " + token}, timeout:10000})
+      } catch (error) {
+        // An expired/revoked session is already unusable. A connection failure is not a successful revocation.
+        if (!axios.isAxiosError(error) || ![401,403].includes(error.response?.status || 0)) {
+          setError("Could not revoke your session. Check your connection and retry Sign out.")
+          return
+        }
+      }
+    }
     update(null)
     clearAdminSession()
     window.location.replace("/login/")
@@ -64,7 +76,8 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
     const token = adminToken()
     const expires = Number(localStorage.getItem("adminExpiresAt"))
     if (!token || (expires && expires <= Date.now())) {
-      logout()
+      clearAdminSession()
+      window.location.replace("/login/")
       return
     }
     let live = true
@@ -108,7 +121,10 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
       } catch (error) {
         if (!live) return
         const status = axios.isAxiosError(error) && error.response?.status
-        if (status === 403) logout()
+        if (status === 403) {
+          clearAdminSession()
+          window.location.replace("/login/")
+        }
         else if (status !== 401) setError("Unable to verify your account. Check your connection and try again.")
       }
     }
@@ -128,6 +144,7 @@ export default function AdminShell({children}: {children: React.ReactNode}) {
   </div>
 
   return <Account.Provider value={{profile, update, logout}}>
+    {error && <p role="alert">{error} <button onClick={logout}>Retry Sign out</button></p>}
     <div className={`workspace ${collapsed ? "collapsed" : ""} ${mobile ? "drawer" : ""}`}
       onKeyDown={event => {if (event.key === "Escape") open(false)}}>
       {mobile && <button className="scrim" aria-label="Close navigation" onClick={() => open(false)}/>}

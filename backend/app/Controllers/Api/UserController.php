@@ -1,505 +1,113 @@
 <?php
-
 namespace App\Controllers\Api;
-
 use App\Controllers\BaseController;
-use App\Libraries\Utils;
-use App\Models\AdminModel;
-use App\Models\RoleModel;
-use App\Helpers\ActionLogHelper;
+use App\Libraries\{Utils,StaffAccess,StaffChanges,StaffSessions};
 use CodeIgniter\HTTP\ResponseInterface;
 
 class UserController extends BaseController
 {
-    protected AdminModel $adminModel;
-    protected RoleModel $roleModel;
-
-    public function __construct()
-    {
-        $this->adminModel = new AdminModel();
-        $this->roleModel = new RoleModel();
-    }
-
     public function index()
     {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'READ')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $page = (int)($this->request->getVar('page') ?? 1);
-            $perPage = (int)($this->request->getVar('per_page') ?? 10);
-            $offset = ($page - 1) * $perPage;
-
-            $users = $this->adminModel->getPaginatedAdmins($perPage, $offset);
-            $total = $this->adminModel->getTotalAdmins();
-
-            return Utils::formatApiResponse([
-                'users' => $users,
-                'pagination' => [
-                    'page' => (int)$page,
-                    'per_page' => (int)$perPage,
-                    'total' => $total,
-                    'total_pages' => ceil($total / $perPage)
-                ]
-            ], 'Users fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching users: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+        if ($denied=StaffAccess::deny('Users')) return $denied;
+        $page=max(1,(int)($this->request->getVar('page') ?? 1));
+        $size=max(1,min(100,(int)($this->request->getVar('per_page') ?? 10)));
+        $db=db_connect();
+        $rows=$db->table('admins a')->select('a.*, r.name AS role_name')->join('roles r','r.id=a.role_id','left')->orderBy('a.id','ASC')->limit($size,($page-1)*$size)->get()->getResultArray();
+        $total=$db->table('admins')->countAllResults();
+        return Utils::formatApiResponse(['users'=>array_map([StaffAccess::class,'staffFields'],$rows),'pagination'=>['page'=>$page,'per_page'=>$size,'total'=>$total,'total_pages'=>(int)ceil($total/$size)]],'Users fetched successfully');
     }
-
     public function show($id)
     {
-        try {
-            $user = $this->adminModel->getAdminWithRole($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            return Utils::formatApiResponse($user, 'User fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching user: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+        if ($denied=StaffAccess::deny('Users')) return $denied;
+        $row=db_connect()->table('admins')->where('id',(int)$id)->get()->getRowArray();
+        return $row ? Utils::formatApiResponse(StaffAccess::staffFields($row),'User fetched successfully') : Utils::formatApiResponse(null,'User not found.',404);
     }
-
-    public function create()
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'CREATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['username']) || empty($payload['password'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Username and password are required',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            if (!empty($payload['role_id'])) {
-                if (!$this->roleModel->find($payload['role_id'])) {
-                    return Utils::formatApiResponse(
-                        null,
-                        'Role does not exist',
-                        ResponseInterface::HTTP_BAD_REQUEST
-                    );
-                }
-            }
-
-            $existing = $this->adminModel->where('username', $payload['username'])->first();
-            if ($existing) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Username already exists',
-                    ResponseInterface::HTTP_CONFLICT
-                );
-            }
-
-            if (!empty($payload['email'])) {
-                $existingEmail = $this->adminModel->where('email', $payload['email'])->first();
-                if ($existingEmail) {
-                    return Utils::formatApiResponse(
-                        null,
-                        'Email already exists',
-                        ResponseInterface::HTTP_CONFLICT
-                    );
-                }
-            }
-
-            $data = [
-                'username' => trim($payload['username']),
-                'email' => $payload['email'] ?? null,
-                'password_hash' => password_hash($payload['password'], PASSWORD_BCRYPT),
-                'role_id' => $payload['role_id'] ?? null,
-                'is_active' => 1,
-                'two_factor_enabled' => 0
-            ];
-
-            $userId = $this->adminModel->insert($data);
-            $user = $this->adminModel->getAdminWithRole($userId);
-
-            ActionLogHelper::logAction(
-                'Created a User',
-                "Admin created user: {$user['username']} with email: {$user['email']}",
-                'Admin',
-                $userId,
-                $auth['id']
-            );
-
-            return Utils::formatApiResponse(
-                $user,
-                'User created successfully',
-                ResponseInterface::HTTP_CREATED
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error creating user: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function update($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $payload = $this->request->getJSON(true);
-            $data = [];
-
-            if (!empty($payload['email']) && $payload['email'] !== $user['email']) {
-                $existingEmail = $this->adminModel->where('email', $payload['email'])->first();
-                if ($existingEmail) {
-                    return Utils::formatApiResponse(
-                        null,
-                        'Email already in use by another user',
-                        ResponseInterface::HTTP_CONFLICT
-                    );
-                }
-                $data['email'] = $payload['email'];
-            }
-
-            if (isset($payload['role_id'])) {
-                if ($payload['role_id'] !== null && !$this->roleModel->find($payload['role_id'])) {
-                    return Utils::formatApiResponse(
-                        null,
-                        'Role does not exist',
-                        ResponseInterface::HTTP_BAD_REQUEST
-                    );
-                }
-                $data['role_id'] = $payload['role_id'];
-            }
-
-            if (!empty($data)) {
-                $this->adminModel->update($id, $data);
-                
-                ActionLogHelper::logAction(
-                    'Updated a User',
-                    "Admin updated user ID: {$id} with data: " . json_encode($data),
-                    'Admin',
-                    $id,
-                    $auth['id']
-                );
-            }
-
-            return Utils::formatApiResponse(
-                $this->adminModel->getAdminWithRole($id),
-                'User updated successfully'
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error updating user: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function changePassword($id)
-    {
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['old_password']) || empty($payload['new_password'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Old password and new password are required',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            if (!password_verify($payload['old_password'], $user['password_hash'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Old password is incorrect',
-                    ResponseInterface::HTTP_UNAUTHORIZED
-                );
-            }
-
-            if (strlen($payload['new_password']) < 8) {
-                return Utils::formatApiResponse(
-                    null,
-                    'New password must be at least 8 characters',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            $this->adminModel->update($id, [
-                'password_hash' => password_hash($payload['new_password'], PASSWORD_BCRYPT)
-            ]);
-
-            $auth = Utils::getAuthenticatedUser();
-            if (!($auth instanceof ResponseInterface)) {
-                ActionLogHelper::logAction(
-                    'Changed Password',
-                    "User {$user['username']} changed their password",
-                    'Admin',
-                    $id,
-                    $auth['id'] ?? null
-                );
-            }
-
-            return Utils::formatApiResponse(null, 'Password changed successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error changing password: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function resetPassword($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['new_password'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'New password is required',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            if (strlen($payload['new_password']) < 6) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Password must be at least 6 characters',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            $this->adminModel->update($id, [
-                'password_hash' => password_hash($payload['new_password'], PASSWORD_BCRYPT),
-                'watch_word' => $payload['new_password']
-            ]);
-
-            ActionLogHelper::logAction(
-                'Reset User Password',
-                "Admin reset password for user: {$user['username']}",
-                'Admin',
-                $id,
-                $auth['id']
-            );
-
-            return Utils::formatApiResponse(null, 'Password reset successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error resetting password: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function assignRole($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $payload = $this->request->getJSON(true);
-
-            if (empty($payload['role_id'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'role_id is required',
-                    ResponseInterface::HTTP_BAD_REQUEST
-                );
-            }
-
-            if (!$this->roleModel->find($payload['role_id'])) {
-                return Utils::formatApiResponse(
-                    null,
-                    'Role does not exist',
-                    ResponseInterface::HTTP_NOT_FOUND
-                );
-            }
-
-            $this->adminModel->assignRole($id, $payload['role_id']);
-
-            ActionLogHelper::logAction(
-                'Assigned Role to User',
-                "Admin assigned role ID {$payload['role_id']} to user: {$user['username']}",
-                'Admin',
-                $id,
-                $auth['id']
-            );
-
-            return Utils::formatApiResponse(
-                $this->adminModel->getAdminWithRole($id),
-                'Role assigned successfully'
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error assigning role: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function toggleStatus($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'UPDATE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $newStatus = $user['is_active'] ? 0 : 1;
-            $this->adminModel->setActive($id, $newStatus);
-
-            ActionLogHelper::logAction(
-                'Toggled User Status',
-                "Admin toggled user {$user['username']} status to: " . ($newStatus ? 'Active' : 'Inactive'),
-                'Admin',
-                $id,
-                $auth['id']
-            );
-
-            return Utils::formatApiResponse(
-                ['id' => $id, 'is_active' => $newStatus],
-                'User status updated successfully'
-            );
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error updating status: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
-    public function delete($id)
-    {
-        $auth = Utils::getAuthenticatedUser();
-        if ($auth instanceof ResponseInterface) {
-            return $auth;
-        }
-
-        $roleId = $auth['role_id'] ?? null;
-        if (!$roleId || !Utils::checkPermission($roleId, 'Users', 'DELETE')) {
-            return Utils::formatApiResponse(null, 'You do not have permission', 403);
-        }
-
-        try {
-            $user = $this->adminModel->find($id);
-            if (!$user) {
-                return Utils::formatApiResponse(null, 'User not found', ResponseInterface::HTTP_NOT_FOUND);
-            }
-
-            $this->adminModel->delete($id);
-
-            ActionLogHelper::logAction(
-                'Deleted a User',
-                "Admin deleted user: {$user['username']} with email: {$user['email']}",
-                'Admin',
-                $id,
-                $auth['id']
-            );
-
-            return Utils::formatApiResponse(null, 'User deleted successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error deleting user: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
-    }
-
     public function getActiveUsers()
     {
+        if ($denied=StaffAccess::deny('Users')) return $denied;
+        $rows=db_connect()->table('admins')->where('is_active',1)->get()->getResultArray();
+        return Utils::formatApiResponse(array_map([StaffAccess::class,'staffFields'],$rows),'Active users fetched successfully');
+    }
+    public function create() { return $this->mutate('create'); }
+    public function update($id) { return $this->mutate('update',(int)$id); }
+    public function assignRole($id) { return $this->mutate('role',(int)$id); }
+    public function toggleStatus($id) { return $this->mutate('status',(int)$id); }
+    public function resetPassword($id) { return $this->mutate('password',(int)$id); }
+    public function delete($id) { return $this->mutate('delete',(int)$id); }
+    private function mutate(string $operation,int $id=0)
+    {
+        if ($denied=StaffAccess::deny(null,'READ',true)) return $denied;
         try {
-            $users = $this->adminModel->getActiveAdmins();
-            return Utils::formatApiResponse($users, 'Active users fetched successfully');
-        } catch (\Exception $e) {
-            return Utils::formatApiResponse(
-                null,
-                'Error fetching active users: ' . $e->getMessage(),
-                ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
-            );
-        }
+            $body=$this->request->getJSON(true);
+            if (!is_array($body)) $body=[];
+            $result=StaffChanges::run(function($db,$actor,$ownerRole) use ($operation,$id,$body){
+                $old=$id ? $db->table('admins')->where('id',$id)->get()->getRowArray() : null;
+                if ($id && !$old) throw new \RuntimeException('User not found.',404);
+                $data=[];
+                if ($operation === 'create') {
+                    $name=$body['username'] ?? '';
+                    if (!is_string($name) || !preg_match('/^[a-zA-Z0-9_.@-]{3,100}$/D',$name)) throw new \RuntimeException('Username must contain 3?100 letters, numbers or . _ @ -.',422);
+                    $data=['username'=>$name,'is_active'=>1,'two_factor_enabled'=>0];
+                    $data['password_hash']=self::password($body['password'] ?? null);
+                }
+                if (in_array($operation,['create','update'],true) && array_key_exists('email',$body)) {
+                    if (!is_string($body['email']) || !filter_var($body['email'],FILTER_VALIDATE_EMAIL) || strlen($body['email'])>255) throw new \RuntimeException('A valid email is required.',422);
+                    $data['email']=$body['email'];
+                }
+                if ($operation === 'role' && !array_key_exists('role_id',$body)) throw new \RuntimeException('role_id is required.',422);
+                if (in_array($operation,['create','update','role'],true) && array_key_exists('role_id',$body)) {
+                    $roleId=filter_var($body['role_id'],FILTER_VALIDATE_INT);
+                    if (!$roleId || !$db->table('roles')->where('id',$roleId)->where('is_active',1)->countAllResults()) throw new \RuntimeException('An active role is required.',422);
+                    $data['role_id']=$roleId;
+                }
+                if ($operation === 'create' && empty($data['role_id'])) throw new \RuntimeException('An active role is required.',422);
+                if ($operation === 'status') $data['is_active']=empty($old['is_active'])?1:0;
+                if ($operation === 'password') $data['password_hash']=self::password($body['new_password'] ?? null);
+                if (isset($data['username']) && $db->table('admins')->where('username',$data['username'])->countAllResults()) throw new \RuntimeException('Username already exists.',409);
+                if (isset($data['email']) && $db->table('admins')->where('email',$data['email'])->where('id !=',$id)->countAllResults()) throw new \RuntimeException('Email is already in use.',409);
+                if ($old) StaffChanges::protectOwner($db,$old,$data,$ownerRole,$operation==='delete');
+                if ($operation === 'create') {
+                    if (!$db->table('admins')->insert($data)) throw new \RuntimeException('Could not create user.',503);
+                    $target=(int)$db->insertID();
+                } else {
+                    $target=$id;
+                    if ($data && !$db->table('admins')->where('id',$id)->update($data)) throw new \RuntimeException('Could not update user.',503);
+                    if (in_array($operation,['password','role','status','delete'],true) || isset($data['role_id'])) (new StaffSessions($db))->revokeAdmin($id);
+                    if ($operation === 'delete' && !$db->table('admins')->where('id',$id)->delete()) throw new \RuntimeException('Could not delete user.',503);
+                }
+                $details=[];
+                if (isset($data['role_id'])) $details=['previous_role_id'=>$old['role_id'] ?? null,'role_id'=>$data['role_id']];
+                if (isset($data['is_active'])) $details['is_active']=$data['is_active'];
+                StaffChanges::audit($db,$actor,'staff.'.$operation,'staff',$target,$details);
+                return $operation === 'delete' ? null : StaffAccess::staffFields($db->table('admins')->where('id',$target)->get()->getRowArray());
+            });
+            return Utils::formatApiResponse($result,'Staff change saved.',$operation==='create'?201:200);
+        } catch (\Throwable $e) { return StaffChanges::error($e); }
+    }
+    public function changePassword($id)
+    {
+        return $this->changeOwnPassword((int)$id,$this->request->getJSON(true) ?? []);
+    }
+    // Also used by the existing /admin/change-password route.
+    public function changeOwnPassword(int $id,array $body)
+    {
+        $auth=StaffAccess::authorize(); if ($auth instanceof ResponseInterface) return $auth;
+        if ((int)$auth['id'] !== $id) return Utils::formatApiResponse(null,'Use the authorized reset-password operation for another account.',403);
+        try {
+            $hash=self::password($body['new_password'] ?? null);
+            StaffChanges::run(function($db,$actor) use ($id,$body,$hash){
+                $old=$db->table('admins')->where('id',$id)->get()->getRowArray();
+                if (!is_string($body['old_password'] ?? null) || !password_verify($body['old_password'],$old['password_hash'])) throw new \RuntimeException('Current password is incorrect.',401);
+                if (!$db->table('admins')->where('id',$id)->update(['password_hash'=>$hash])) throw new \RuntimeException('Password change failed.',503);
+                (new StaffSessions($db))->revokeAdmin($id);
+                StaffChanges::audit($db,$actor,'staff.password.changed','staff',$id);
+            },false);
+            return Utils::formatApiResponse(null,'Password changed. Sign in again.');
+        } catch (\Throwable $e) { return StaffChanges::error($e); }
+    }
+    private static function password($password): string
+    {
+        if (!is_string($password) || strlen($password)<12 || strlen($password)>72) throw new \RuntimeException('Password must contain 12?72 bytes.',422);
+        return password_hash($password,PASSWORD_DEFAULT);
     }
 }

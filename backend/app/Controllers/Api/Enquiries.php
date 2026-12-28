@@ -53,7 +53,7 @@ class Enquiries extends BaseController
             );
         }
 
-        log_message('info', 'Enquiry data: ' . print_r($data, true));
+        // Do not log enquiry bodies or contact details.
 
         $insertData = [
             'name'       => $data['name'] ?? '',
@@ -65,12 +65,10 @@ class Enquiries extends BaseController
         ];
 
         try {
-            $inserted = $model->insert($insertData, false);
+            $insertedId = $model->insert($insertData, true);
             
-            if (! $inserted) {
-                log_message('error', 'Failed to insert enquiry. Model errors: ' . print_r($model->errors(), true));
-                $dbError = $model->db->error();
-                log_message('error', 'Database error: ' . ($dbError ?? 'Unknown'));
+            if (! $insertedId) {
+                log_message('error', 'Failed to persist enquiry.');
                 return Utils::formatApiResponse(
                     null,
                     'Failed to submit enquiry',
@@ -78,10 +76,10 @@ class Enquiries extends BaseController
                 );
             }
         } catch (\Throwable $e) {
-            log_message('error', 'Insert exception: ' . $e->getMessage());
+            log_message('error', 'Failed to persist enquiry.');
             return Utils::formatApiResponse(
                 null,
-                'Failed to submit enquiry: ' . $e->getMessage(),
+                'Failed to submit enquiry',
                 ResponseInterface::HTTP_INTERNAL_SERVER_ERROR
             );
         }
@@ -89,11 +87,11 @@ class Enquiries extends BaseController
         try {
             $this->sendEnquiryEmail($data);
         } catch (\Throwable $e) {
-            log_message('error', 'Email error: ' . $e->getMessage());
+            log_message('error', 'Enquiry notification could not be sent.');
         }
 
         return Utils::formatApiResponse(
-            null,
+            ['id' => (int) $insertedId],
             'Enquiry submitted successfully',
             ResponseInterface::HTTP_CREATED
         );
@@ -134,11 +132,7 @@ class Enquiries extends BaseController
         $email->setMailType('html');
 
         if (! $email->send()) {
-            log_message(
-                'error',
-                'Failed to send enquiry email: ' .
-                print_r($email->printDebugger(['headers']), true)
-            );
+            log_message('error', 'Enquiry notification could not be sent.');
         } else {
             log_message('info', 'Enquiry email sent successfully.');
         }

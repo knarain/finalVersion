@@ -1,24 +1,14 @@
 <?php
-
 namespace App\Helpers;
 
 class QRCodeHelper
 {
-    /**
-     * Generate QR code image and return as PNG
-     */
-    public static function generateQRCode($text, $size = 300)
+    public static function generateQRCode($text,$size=300)
     {
-        // Using a simple QR code generation via external API with margin (padding)
-        $encodedText = urlencode($text);
-        $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size={$size}x{$size}&margin=20&data={$encodedText}";
-        
-        $qrImage = @file_get_contents($qrUrl);
-        
-        if ($qrImage === false) {
-            throw new \Exception('Failed to generate QR code');
-        }
-        
-        return $qrImage;
+        $url='https://api.qrserver.com/v1/create-qr-code/?size='.$size.'x'.$size.'&margin=20&data='.urlencode($text);
+        $response=service('curlrequest')->get($url,['timeout'=>10,'http_errors'=>false]);
+        $image=$response->getBody();
+        if ($response->getStatusCode()!==200 || !str_starts_with($image,"\x89PNG\r\n\x1a\n")) throw new \RuntimeException('QR image generation is unavailable.');
+        return $image;
     }
 }
