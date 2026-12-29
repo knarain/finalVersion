@@ -19,7 +19,9 @@ final class Records
     {
         if(!is_array($value)||!array_is_list($value)||count($value)>100)throw new \RuntimeException('Services and deliverables must be unpriced text lists.',422);
         foreach($value as $v)if(!is_string($v)||trim($v)===''||strlen($v)>500||preg_match('/(?:\x{20B9}|\bINR\b|\bRs[. ]|unit[ _-]?price|unit[ _-]?rate|margin|profit)/iu',$v))throw new \RuntimeException('List the included service without prices or internal financial details.',422);
-        return array_map('trim',$value);
+        // Only these explicit photography-label typos are corrected on new saves.
+        // Names, existing records, issued snapshots and stored PDFs are never rewritten.
+        return array_map(fn($v)=>preg_replace(['/\bEnagement\b/u','/\bLive Steaming\b/u'],['Engagement','Live Streaming'],trim($v)),$value);
     }
     public static function date($value,bool $nullable=false): ?string
     {if($nullable&&($value===null||$value===''))return null;if(!is_string($value)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value)||date('Y-m-d',strtotime($value))!==$value)throw new \RuntimeException('Use a valid date.',422);return $value;}

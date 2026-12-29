@@ -1,6 +1,24 @@
 [
   {
     "date": "2026-12-29",
+    "shape": "A4 print document",
+    "theme": "existing Rashmi brand",
+    "scope": "PDF presentation",
+    "signature": "Unpriced inclusions and one package total; receipt amount first",
+    "verification": {
+      "normal_one_page_cases": 48,
+      "continuation_cases": 3,
+      "independent_pdf_checks": "passed; actual PDF rasterization and text/page checks",
+      "css_fail": 0,
+      "css_warn": 1,
+      "css_warning_disposition": "Browser text-wrap balance unsupported in Dompdf; actual headings visually inspected",
+      "browser_render": "not applicable; no HTML target; not claimed as passed",
+      "finish_review": "in-thread, actual PDF screenshots"
+    },
+    "entry": "backend/app/Libraries/Business/Pdf.php"
+  },
+  {
+    "date": "2026-12-29",
     "shape": "app screen",
     "theme": "terrazzo",
     "genre": "modern-minimal",
@@ -8,7 +26,13 @@
     "nav": "Existing Admin navigation with capability-based links",
     "imagery": "No new photography; optional private versioned business logo",
     "entry": "app/admin/business/page.tsx",
-    "sections": ["Clients", "Events", "Business documents", "Payments", "Document settings"],
+    "sections": [
+      "Clients",
+      "Events",
+      "Business documents",
+      "Payments",
+      "Document settings"
+    ],
     "waived": [],
     "verification": {
       "rendered_routes": 5,
@@ -17,7 +41,10 @@
       "reflex": 0,
       "warn": 0,
       "finish_review": "In-thread; app scope; existing inner-scroll shell limits full-page capture",
-      "component_browser_widths": [390, 1440]
+      "component_browser_widths": [
+        390,
+        1440
+      ]
     }
   }
 ]

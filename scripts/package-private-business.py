@@ -20,6 +20,7 @@ payload = [
     "backend/composer.json", "backend/composer.lock", "backend/vendor/autoload.php",
 ]
 for directory in ["backend/app/Libraries/Business", "backend/app/Resources/business-fonts",
+                  "backend/app/Resources/business-documents",
                   "backend/vendor/composer", "backend/vendor/dompdf",
                   "backend/vendor/masterminds", "backend/vendor/sabberworm"]:
     payload.extend(str(p.relative_to(ROOT)).replace("\\", "/")

@@ -1,0 +1,60 @@
+/* Hallmark: brand-preserving editorial A4 document; scope: print component; v2.0.0.
+ * Critique: compact measured leading, unpriced inclusions, one package total, receipt amount first.
+ * Print adaptation: point sizes and fixed leading replace responsive browser sizing. No interactive controls. */
+:root {
+  --doc-paper: #fffefb;
+  --doc-ink: #24231f;
+  --doc-muted: #565149;
+  --doc-rule: #b9ac94;
+  --doc-accent: #6f5733;
+  --doc-body: DocumentBody, "DejaVu Sans", sans-serif;
+  --doc-display: DocumentDisplay, "DejaVu Serif", serif;
+}
+@page { size: A4 portrait; margin: 16mm 16mm 18mm; }
+html, body { overflow-x: clip; }
+body { margin: 0; font-family: var(--doc-body); font-size: 10.5pt; line-height: 14pt; color: var(--doc-ink); background: var(--doc-paper); }
+header { border-bottom: 0.7pt solid var(--doc-accent); padding-bottom: 9pt; margin-bottom: 12pt; }
+.letterhead { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.letterhead td { vertical-align: top; padding: 0; }
+.brand-cell { width: 62%; }
+.contact-cell { width: 38%; text-align: right; }
+p { margin: 0 0 3pt; orphans: 3; widows: 3; word-wrap: break-word; }
+.brand { font-family: var(--doc-display); font-size: 27pt; line-height: 29pt; margin: 0 0 2pt; }
+.tagline { margin-bottom: 4pt; }
+.contact { font-size: 9pt; line-height: 12pt; color: var(--doc-muted); }
+.logo { display: block; margin: 0 0 5pt auto; }
+h1, h2 { font-family: var(--doc-display); font-weight: 400; color: var(--doc-ink); overflow-wrap: break-word; min-width: 0; page-break-after: avoid; }
+h1 { font-size: 25pt; line-height: 28pt; margin: 0 0 7pt; }
+h2 { font-size: 17pt; line-height: 20pt; margin: 0 0 4pt; }
+.label { font-family: var(--doc-body); font-size: 9pt; line-height: 12pt; color: var(--doc-muted); margin-bottom: 2pt; }
+.document-meta, .payment-meta, .parties { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.document-meta td, .payment-meta td, .parties td { width: 50%; vertical-align: top; padding: 0 12pt 0 0; }
+.payment-meta td { width: 33.333%; }
+.parties td:first-child { width: 62%; }
+.parties td:last-child { width: 38%; }
+.document-heading { margin-bottom: 12pt; }
+.parties { margin-bottom: 12pt; }
+.party p { margin-bottom: 2pt; }
+.client-name { font-weight: 600; }
+.parties-stacked .party { margin-bottom: 12pt; }
+.inclusions, .sessions, .milestones, .terms-section, .payment-details { margin-bottom: 10pt; }
+.inclusion-columns { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 10pt; }
+.inclusion-columns td { width: 50%; vertical-align: top; padding: 0 12pt 0 0; }
+.inclusion-columns > tbody > tr > td:first-child, .inclusion-columns > tr > td:first-child { width: 66%; }
+.inclusion-columns > tbody > tr > td:last-child, .inclusion-columns > tr > td:last-child { width: 34%; }
+.inclusion-columns .inclusions { margin-bottom: 0; }
+.service-list { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.service-list td { width: 50%; vertical-align: top; padding: 0 9pt 0 0; }
+ul { margin: 0; padding: 0 0 0 14pt; }
+li { padding: 0 0 1pt; line-height: 14pt; page-break-inside: avoid; word-wrap: break-word; }
+.keep, .row { page-break-inside: avoid; }
+.row { margin-bottom: 5pt; }
+.total { border-top: 0.7pt solid var(--doc-rule); border-bottom: 0.7pt solid var(--doc-rule); margin: 2pt 0 12pt; padding: 8pt 0 10pt; }
+.total strong { display: block; font-family: var(--doc-body); font-size: 28pt; line-height: 34pt; font-weight: 600; color: var(--doc-accent); }
+.receipt-essentials { margin-bottom: 12pt; }
+.document-receipt .total strong { font-size: 34pt; line-height: 40pt; }
+.reference { margin-top: 7pt; }
+.terms { white-space: pre-wrap; margin-bottom: 7pt; }
+.continuation { page-break-before: always; }
+.footer { border-top: 0.7pt solid var(--doc-rule); margin-top: 10pt; padding-top: 7pt; color: var(--doc-muted); font-size: 9pt; line-height: 12pt; }
+.notice { font-weight: 600; margin-bottom: 6pt; }

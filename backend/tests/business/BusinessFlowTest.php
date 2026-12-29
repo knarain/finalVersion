@@ -174,4 +174,23 @@ final class BusinessFlowTest extends CIUnitTestCase
         $this->assertSame($before,$this->api('GET','documents/'.$id.'/pdf',$this->owner)->response()->getBody());
         $this->assertSame(2,$this->db->table('biz_logos')->countAllResults());
     }
+    public function testExistingIssuedQuoteAndReceiptAreServedWithoutRerendering(): void
+    {
+        $event=$this->event();$quote=$this->quote($event);$row=$this->db->table('biz_documents')->where('id',$quote)->get()->getRowArray();
+        $snapshot=\App\Libraries\Business\Documents::snapshot($row);
+        $snapshot['package']['services']=['Enagement photography','Live Steaming'];
+        $historical=Pdf::render($snapshot,false);
+        // A trailing comment distinguishes stored history without shifting xref offsets.
+        $historical.="\n% Historical issued document fixture\n";
+        foreach(['quote','receipt']as$kind){
+            $stored=$row;unset($stored['id']);$stored['kind']=$kind;$stored['status']='issued';$stored['number']='EXAMPLE-HISTORY-'.$kind;
+            $stored['snapshot_json']=json_encode($snapshot,JSON_THROW_ON_ERROR);$stored['pdf_b64']=base64_encode($historical);$stored['issued_at']='2026-12-01 10:00:00';
+            $this->db->table('biz_documents')->insert($stored);$id=(int)$this->db->insertID();
+            $this->db->table('biz_document_history')->insert(['document_id'=>$id,'action'=>'issued','actor_id'=>1,'created_at'=>'2026-12-01 10:00:00','details_json'=>'{}']);
+            $history=$this->db->table('biz_document_history')->where('document_id',$id)->get()->getResultArray();
+            $download=$this->api('GET','documents/'.$id.'/pdf',$this->owner);$download->assertOK();$this->assertSame($historical,$download->response()->getBody());
+            $returned=$this->data($this->api('GET','documents/'.$id,$this->owner));$this->assertSame(['Enagement photography','Live Steaming'],$returned['snapshot']['package']['services']);
+            $this->assertSame($history,$this->db->table('biz_document_history')->where('document_id',$id)->get()->getResultArray());
+        }
+    }
 }
