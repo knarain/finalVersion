@@ -1,0 +1,70 @@
+// Actual components against localhost fictional API fixtures. Never contacts hosted services.
+const assert=require('assert');
+const {chromium}=require(process.env.RASHMI_PLAYWRIGHT_MODULE||'playwright-core');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.RASHMI_CHROME||'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'});
+ try{for(const width of [390,1440]){
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width===390,reducedMotion:'reduce'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('http://127.0.0.1:3027/admin/events/');
+  await page.locator('tr').filter({hasText:'Example event'}).getByRole('button',{name:'Open',exact:true}).click();
+  if(!(await page.locator('.business-service-editor').evaluate(el=>el.open)))await page.getByRole('button',{name:'Edit services or add a custom service',exact:true}).click();
+  assert.equal(await page.getByLabel('Services, one per line, without prices',{exact:true}).inputValue(),'Photography\nEvent coverage');
+  await page.getByRole('button',{name:'Choose included services',exact:true}).click();
+  await page.getByRole('checkbox',{name:'QR Photoshare',exact:true}).check();
+  assert.equal(await page.getByLabel('Services, one per line, without prices',{exact:true}).inputValue(),'Photography\nEvent coverage\nQR Photoshare');
+
+  await page.getByRole('button',{name:'Add event',exact:true}).click();
+  const name='Example dropdown event '+width+' '+Date.now();
+  await page.getByLabel('Client (required)',{exact:true}).selectOption('1');
+  await page.getByLabel('Event name (required)',{exact:true}).fill(name);
+  await page.getByLabel('Agreed package amount (INR)',{exact:true}).fill('1000.10');
+  const trigger=page.getByRole('button',{name:'Choose included services',exact:true});
+  await trigger.focus();await page.keyboard.press('Enter');
+  assert.equal(await page.getByRole('checkbox').count(),9);
+  for(const service of ['Traditional Photography','Candid Photography','LED Screen 8x12','LED Screen 6x8','QR Photoshare'])await page.getByRole('checkbox',{name:service,exact:true}).check();
+  await page.getByRole('checkbox',{name:'QR Photoshare',exact:true}).uncheck();
+  await page.getByRole('checkbox',{name:'QR Photoshare',exact:true}).check();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.business-service-dropdown').evaluate(el=>el.open),false);
+  assert(await trigger.evaluate(el=>el===document.activeElement));
+  await trigger.click();await page.getByLabel('Event name (required)',{exact:true}).click();
+  assert.equal(await page.locator('.business-service-dropdown').evaluate(el=>el.open),false);
+  await page.getByRole('button',{name:'Remove LED Screen 6x8',exact:true}).click();
+  if(!(await page.locator('.business-service-editor').evaluate(el=>el.open)))await page.getByRole('button',{name:'Edit services or add a custom service',exact:true}).click();
+  const editor=page.getByLabel('Services, one per line, without prices',{exact:true});
+  await editor.fill((await editor.inputValue())+'\nAdditional family portraits');
+  const expected=['Traditional Photography','Candid Photography','LED Screen 8x12','QR Photoshare','Additional family portraits'];
+  const saved=page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/business/events'));
+  await page.getByRole('button',{name:'Save event',exact:true}).click();
+  const eventResponse=await saved;assert(eventResponse.ok());assert.deepEqual(eventResponse.request().postDataJSON().services,expected);
+  const eventId=(await eventResponse.json()).results.id;
+  await page.getByText(name,{exact:true}).waitFor();await page.reload();
+  await page.locator('tr').filter({hasText:name}).getByRole('button',{name:'Open',exact:true}).click();
+  assert.equal(await page.getByRole('list',{name:'Selected included services'}).locator('li').count(),5);
+  await page.getByRole('button',{name:'Choose included services',exact:true}).click();
+  assert(await page.getByRole('checkbox',{name:'Traditional Photography',exact:true}).isChecked());
+  assert(await page.getByRole('checkbox',{name:'LED Screen 8x12',exact:true}).isChecked());
+  assert(!(await page.getByRole('checkbox',{name:'LED Screen 6x8',exact:true}).isChecked()));
+  await page.keyboard.press('Escape');
+
+  await page.goto('http://127.0.0.1:3027/admin/business-documents/');
+  await page.getByRole('button',{name:'Create quote',exact:true}).click();
+  await page.getByLabel('Event (required)',{exact:true}).selectOption(String(eventId));
+  assert.equal(await page.getByRole('list',{name:'Selected included services'}).locator('li').count(),5);
+  await page.getByRole('button',{name:'Choose included services',exact:true}).click();
+  await page.getByRole('checkbox',{name:'Cinematic Videography',exact:true}).check();await page.keyboard.press('Escape');
+  const quoteSaved=page.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/business/quotes'));
+  await page.getByRole('button',{name:'Save quote draft',exact:true}).click();
+  const quoteResponse=await quoteSaved;assert(quoteResponse.ok());assert.deepEqual(quoteResponse.request().postDataJSON().services,[...expected,'Cinematic Videography']);
+  const preview=page.getByRole('article',{name:'A4 document preview'});await preview.waitFor();
+  assert.equal(await preview.locator('strong').count(),1);
+  assert((await preview.innerText()).includes('Additional family portraits'));
+  assert(!(await preview.innerText()).match(/unit rate|unit price|internal cost|margin|profit/i));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(errors,[]);
+  console.log('PASS '+width+'px: nine options, multi-select, LED sizes independent, no repeat on toggle, custom/legacy retention, Escape/focus/outside-click, confirmed fixture event save/reload, quote inheritance/save and one unpriced total.');
+  await context.close();
+ }}finally{await browser.close()}
+})().catch(error=>{console.error(error.stack||error.message);process.exitCode=1});

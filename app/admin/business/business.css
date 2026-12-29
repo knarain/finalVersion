@@ -65,3 +65,24 @@
 .workspace main .business table :is(td,th) { padding:var(--biz-md) var(--biz-sm); border-bottom:1px solid var(--biz-rule); }
 @media (max-width:40rem) { .workspace main .business table :is(td,th) { padding:var(--biz-sm) 0; border:0; } }
 @media (pointer:coarse) { .workspace main .business :is(input:not([type=checkbox],[type=radio]),select,textarea) { min-height:48px; } }
+
+.business .business-services-label { font:500 14px/1.5 var(--biz-body); color:var(--biz-ink); }
+.business .business-service-dropdown { border:1px solid var(--biz-edge); border-radius:var(--biz-radius); background:var(--biz-paper); }
+.business .business-service-dropdown summary { display:flex; align-items:center; justify-content:space-between; gap:var(--biz-sm); min-height:44px; padding:var(--biz-sm) var(--biz-md); list-style:none; cursor:pointer; color:var(--biz-ink); }
+.business .business-service-dropdown summary::-webkit-details-marker { display:none; }
+.business .business-service-dropdown summary:hover { background:var(--biz-ground); }
+.business .business-service-dropdown[open] > summary { border-bottom:1px solid var(--biz-rule); background:var(--biz-selected); }
+.business .business-service-dropdown[open] > summary svg { transform:rotate(180deg); }
+.business .business-service-dropdown summary[aria-disabled=true] { opacity:.55; cursor:not-allowed; }
+.business .business-service-options { max-height:min(28rem,60vh); overflow-y:auto; overscroll-behavior:contain; padding:var(--biz-xs); }
+.workspace main .business .business-service-option { display:flex; align-items:center; gap:var(--biz-sm); min-height:44px; padding:var(--biz-sm); cursor:pointer; font-size:14px; color:var(--biz-ink); }
+.business .business-service-option:hover { background:var(--biz-ground); }
+.workspace main .business .business-service-option input { flex:0 0 18px; width:18px; height:18px; min-height:18px; margin:0; padding:0; accent-color:var(--biz-accent); }
+.business .business-service-help { font-size:14px; color:var(--biz-muted); }
+.business .business-selected-services { display:flex; flex-wrap:wrap; gap:var(--biz-sm); list-style:none; padding:0; margin:0; }
+.business .business-selected-services li { display:flex; align-items:center; flex-wrap:wrap; gap:var(--biz-sm); padding-left:var(--biz-sm); border:1px solid var(--biz-rule); border-radius:var(--biz-radius); background:var(--biz-ground); font-size:14px; overflow-wrap:anywhere; }
+.business .business-selected-services button { border:0; background:var(--biz-ground); min-height:44px; padding-inline:var(--biz-sm); font-size:13px; }
+.business .business-selected-services button:hover { background:var(--biz-selected); }
+.business .business-service-editor summary { min-height:44px; display:flex; align-items:center; font-size:14px; color:var(--biz-accent); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.business .business-service-editor label { margin-block:var(--biz-sm); }
+.workspace main .business .business-services summary:focus-visible { outline:2px solid var(--biz-focus); outline-offset:3px; }
