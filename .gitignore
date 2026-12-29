@@ -27,3 +27,8 @@ yarn-error.log*
 next-env.d.ts
 
 .env.local
+
+# Private business runtime files (never source or deployment assets)
+/backend/writable/business-logos/
+/backend/writable/business-pdf-cache/
+/backend/writable/private-business-install.lock

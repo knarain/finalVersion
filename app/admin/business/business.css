@@ -1,0 +1,67 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Terrazzo (deal 2/3, brand typography preserved)
+ * nav: existing Admin sidebar · signature: unpriced inclusions and one package total · states: loading, empty, error, full
+ * axes: light/brand-sans/warm · posture: restrained · imagery: none · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, retained familiar tables for private financial work */
+@import "./tokens.css";
+@import "./base.css";
+.business { width: 100%; max-width: var(--biz-container); margin-inline: auto; padding: var(--biz-lg); background: var(--biz-paper); }
+.business .business-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--biz-lg); margin-bottom: var(--biz-lg); }
+.business .business-heading h1 { margin: 0 0 var(--biz-sm); }
+.business .business-heading p { color: var(--biz-muted); }
+.business .business-tabs { display: flex; flex-wrap: wrap; gap: var(--biz-sm); border-bottom: 1px solid var(--biz-rule); padding-bottom: var(--biz-md); margin-bottom: var(--biz-lg); }
+.business :is(button,.business-link) { min-height: var(--biz-control); display: inline-flex; align-items: center; justify-content: center; gap: var(--biz-sm); padding: var(--biz-sm) var(--biz-md); border: 1px solid var(--biz-edge); border-radius: var(--biz-radius); background: var(--biz-paper); color: var(--biz-ink); font: 500 14px/1.4 var(--biz-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.business button:hover,.business .business-link:hover { background: var(--biz-selected); }
+.business button:active { transform: translateY(1px); }
+.business button:disabled { background: var(--biz-ground); color: var(--biz-muted); opacity: .55; cursor: not-allowed; transform: none; }
+.business button[aria-busy="true"] { cursor: progress; }
+.business button.primary { background: var(--biz-ink); color: var(--biz-accent-ink); border-color: var(--biz-ink); }
+.business button.primary:hover { background: var(--biz-accent); color: var(--biz-accent-ink); }
+.business .business-tabs [aria-current="page"] { background: var(--biz-selected); border-color: var(--biz-accent); color: var(--biz-ink); }
+.business .business-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--biz-md); margin-bottom:var(--biz-lg); }
+.business .business-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--biz-xl); align-items: start; }
+.business .business-form { display:grid; gap:var(--biz-md); padding-block:var(--biz-md); }
+.business fieldset { border:0; padding:0; margin:0; display:grid; gap:var(--biz-md); }
+.business legend { font-size:20px; font-weight:600; padding:0; margin-bottom:var(--biz-md); }
+.business label { display:grid; gap:var(--biz-sm); color:var(--biz-ink); font:500 14px/1.5 var(--biz-body); }
+.business input,.business select,.business textarea { width:100%; min-height:var(--biz-control); border:1px solid var(--biz-edge); border-radius:var(--biz-radius); padding:var(--biz-sm) var(--biz-md); background:var(--biz-paper); color:var(--biz-ink); font:400 16px/1.5 var(--biz-body); }
+.business input:hover,.business select:hover,.business textarea:hover { background:var(--biz-ground); }
+.business textarea { resize:vertical; min-height:96px; }
+.business input:disabled,.business textarea:disabled,.business select:disabled { opacity:.55; cursor:not-allowed; background:var(--biz-ground); }
+.business [aria-invalid="true"] { border-color:var(--biz-error); }
+.business .business-check { display:flex; align-items:center; gap:var(--biz-md); min-height:44px; }.business .business-check input { width:20px; min-height:20px; accent-color:var(--biz-accent); }
+.business .business-actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--biz-sm); margin-top:var(--biz-md); }
+.business .business-message { min-height:1lh; margin-bottom:var(--biz-md); color:var(--biz-muted); }.business [role="alert"] { color:var(--biz-error); }
+.business .business-empty { padding-block:var(--biz-xl); color:var(--biz-muted); }
+.business table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+.business caption { text-align:left; font-size:20px; font-weight:600; margin-bottom:var(--biz-md); }
+.business th { text-align:left; font:500 14px/1.5 var(--biz-body); color:var(--biz-muted); white-space:nowrap; }
+.business :is(td,th) { padding:var(--biz-md) var(--biz-sm); border-bottom:1px solid var(--biz-rule); vertical-align:top; }
+.business td:first-child,.business th:first-child { padding-left:0; }.business td:last-child,.business th:last-child { padding-right:0; }
+.business td { overflow-wrap:break-word; }.business tr[aria-selected="true"] { background:var(--biz-selected); }
+.business .business-note { color:var(--biz-muted); font-size:14px; margin-top:var(--biz-md); }
+.business .business-status { font-size:14px; font-weight:500; color:var(--biz-accent); }
+.business .business-letterhead { aspect-ratio:210/297; background:var(--biz-ground); padding:var(--biz-lg); margin-top:var(--biz-lg); }
+.business .business-letterhead header { display:flex; gap:var(--biz-lg); justify-content:space-between; border-bottom:1px solid var(--biz-accent); padding-bottom:var(--biz-lg); }
+.business .business-letterhead header p:first-child { font:400 34px/1.1 var(--biz-letterhead); }
+.business .business-letterhead header img { width:96px; height:64px; object-fit:contain; }
+.business .business-letterhead h2 { font:400 32px/1.2 var(--biz-letterhead); margin:var(--biz-lg) 0 var(--biz-md); }
+.business .business-letterhead h3 { font:400 25px/1.2 var(--biz-letterhead); margin:var(--biz-lg) 0 var(--biz-sm); }
+.business .business-letterhead ul { padding-left:var(--biz-lg); }.business .business-letterhead li { margin-bottom:var(--biz-sm); }
+.business .business-total { border-top:1px solid var(--biz-rule); padding-block:var(--biz-lg); margin-top:var(--biz-lg); }
+.business .business-total strong { display:block; font-size:32px; font-weight:600; color:var(--biz-accent); font-variant-numeric:tabular-nums; }
+.business .business-terms { white-space:pre-wrap; overflow-wrap:break-word; }
+.business .business-pagination { display:flex; align-items:center; gap:var(--biz-md); margin-top:var(--biz-lg); }
+.business .business-loading { min-height:96px; background:var(--biz-ground); padding:var(--biz-lg); }
+@media (max-width:60rem) { .business .business-columns { grid-template-columns:minmax(0,1fr); }.business { padding:var(--biz-md); } }
+@media (max-width:40rem) { .business table,.business tbody,.business tr,.business td { display:block; }.business thead { display:none; }.business tr { border-bottom:1px solid var(--biz-rule); padding-block:var(--biz-sm); }.business td { border:0; padding:var(--biz-sm) 0; }.business td::before { content:attr(data-label); display:block; color:var(--biz-muted); }.business .business-letterhead { padding:var(--biz-md); }.business .business-heading { align-items:flex-start; flex-direction:column; } }
+@media (pointer:coarse) { .business :is(button,.business-link,input,select) { min-height:48px; } }
+@media (prefers-reduced-motion:reduce) { .business * { animation:none; transition:none; }.business button:active { transform:none; } }
+
+.workspace main .business .business-field { display:grid; gap:var(--biz-sm); }
+.workspace main .business :is(input:not([type=checkbox],[type=radio]),select,textarea) { border:1px solid var(--biz-edge); background:var(--biz-paper); color:var(--biz-ink); border-radius:var(--biz-radius); min-height:var(--biz-control); box-shadow:none; }
+.workspace main .business :is(button,a,input,select,textarea):focus-visible { outline:2px solid var(--biz-focus); outline-offset:3px; box-shadow:none; }
+.workspace main .business div:has(>table) { border:0; border-radius:0; background:var(--biz-paper); overflow:visible; }
+.workspace main .business table th { background:var(--biz-ground); color:var(--biz-muted); font-weight:500; }
+.workspace main .business table :is(td,th) { padding:var(--biz-md) var(--biz-sm); border-bottom:1px solid var(--biz-rule); }
+@media (max-width:40rem) { .workspace main .business table :is(td,th) { padding:var(--biz-sm) 0; border:0; } }
+@media (pointer:coarse) { .workspace main .business :is(input:not([type=checkbox],[type=radio]),select,textarea) { min-height:48px; } }

@@ -1,0 +1,8 @@
+/* Hallmark tokens: Terrazzo app surfaces adapted to the existing Rashmi brand. */
+:root {
+ --biz-paper: #fffefb; --biz-ground: #f8f5ef; --biz-ink: #24231f; --biz-muted: #5b554b; --biz-rule: #c5bba8; --biz-edge: #82735e;
+ --biz-accent: #6f5733; --biz-accent-ink: #fffefb; --biz-selected: #ede5d6; --biz-focus: #745529; --biz-error: #a12626;
+ --biz-body: Manrope, Arial, sans-serif; --biz-letterhead: "Cormorant Garamond", Georgia, serif;
+ --biz-xs: 4px; --biz-sm: 8px; --biz-md: 16px; --biz-lg: 24px; --biz-xl: 40px; --biz-2xl: 64px;
+ --biz-container: 1360px; --biz-radius: 4px; --biz-dur: 120ms; --biz-control: 40px;
+}

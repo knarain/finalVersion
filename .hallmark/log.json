@@ -1,0 +1,23 @@
+[
+  {
+    "date": "2026-12-29",
+    "shape": "app screen",
+    "theme": "terrazzo",
+    "genre": "modern-minimal",
+    "signature": "Unpriced inclusions and one client-specific package total",
+    "nav": "Existing Admin navigation with capability-based links",
+    "imagery": "No new photography; optional private versioned business logo",
+    "entry": "app/admin/business/page.tsx",
+    "sections": ["Clients", "Events", "Business documents", "Payments", "Document settings"],
+    "waived": [],
+    "verification": {
+      "rendered_routes": 5,
+      "screenshots_per_route": 5,
+      "fail": 0,
+      "reflex": 0,
+      "warn": 0,
+      "finish_review": "In-thread; app scope; existing inner-scroll shell limits full-page capture",
+      "component_browser_widths": [390, 1440]
+    }
+  }
+]

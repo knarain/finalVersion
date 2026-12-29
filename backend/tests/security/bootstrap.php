@@ -9,6 +9,6 @@ config('Database')->tests=array_replace(config('Database')->tests,['database'=>'
 config('StaffSecurity')->sessionKey=str_repeat('offline-fixture-',4);
 config('StaffSecurity')->siteURL='https://studio.example';
 register_shutdown_function(function() use ($temp){
- $remove=function($path) use (&$remove){foreach (glob($path.'/*')?:[] as $item) is_dir($item)?$remove($item):unlink($item);rmdir($path);};
+ $remove=function($path) use (&$remove){foreach (array_diff(scandir($path),['.','..']) as $name) { $item=$path.DIRECTORY_SEPARATOR.$name; is_dir($item)?$remove($item):unlink($item); }rmdir($path);};
  if (is_dir($temp) && str_starts_with($temp,sys_get_temp_dir().DIRECTORY_SEPARATOR.'rashmi-phase0-')) $remove(rtrim($temp,'/\\'));
 });

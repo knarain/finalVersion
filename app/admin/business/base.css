@@ -1,0 +1,9 @@
+/* Hallmark scoped base: the existing Admin navigation remains the application shell. */
+html, body { overflow-x: clip; }
+.business { color: var(--biz-ink); font: 400 16px/1.55 var(--biz-body); font-synthesis: none; caret-color: var(--biz-accent); scrollbar-color: var(--biz-edge) var(--biz-ground); }
+.business *, .business *::before, .business *::after { box-sizing: border-box; min-width: 0; }
+.business :is(h1,h2,h3) { font-family: var(--biz-body); color: var(--biz-ink); font-weight: 600; line-height: 1.25; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+.business h1 { font-size: 32px; }.business h2 { font-size: 24px; }.business h3 { font-size: 20px; }
+.business :is(p,ul,dl) { margin: 0; }.business p { text-wrap: pretty; max-width: 70ch; }
+.business :is(a,button,input,select,textarea):focus-visible { outline: 2px solid var(--biz-focus); outline-offset: 3px; }
+.business ::selection { background: var(--biz-selected); color: var(--biz-ink); }

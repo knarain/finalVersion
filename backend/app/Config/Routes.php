@@ -169,3 +169,29 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], function ($routes)
     $routes->delete('albums/comments/(:num)', 'AlbumComments::delete/$1');
     $routes->get('images/download/(:num)/(:alpha)', 'ImageDownloadController::download/$1/$2');
 });
+
+// Private business records: controller enforces named Phase 0 capabilities on every operation.
+$routes->group('api/admin/business', ['namespace'=>'App\Controllers\Api'], function($routes) {
+    $routes->get('capabilities','Business::capabilities');
+    $routes->get('workspace','Business::workspace');
+    $routes->get('settings','Business::settings');
+    $routes->put('settings','Business::saveSettings');
+    $routes->post('logo','Business::logo');
+    $routes->post('clients','Business::saveClient');
+    $routes->put('clients/(:num)','Business::saveClient/$1');
+    $routes->post('events','Business::saveEvent');
+    $routes->put('events/(:num)','Business::saveEvent/$1');
+    $routes->put('events/(:num)/sessions','Business::sessions/$1');
+    $routes->put('events/(:num)/albums','Business::albums/$1');
+    $routes->get('events/(:num)/balance','Business::eventBalance/$1');
+    $routes->post('quotes','Business::quote');
+    $routes->post('invoices','Business::invoice');
+    $routes->get('documents/(:num)','Business::document/$1');
+    $routes->get('documents/(:num)/pdf','Business::pdf/$1');
+    $routes->put('documents/(:num)','Business::edit/$1');
+    $routes->post('documents/(:num)/issue','Business::issue/$1');
+    $routes->post('documents/(:num)/accept','Business::accept/$1');
+    $routes->post('payments','Business::payment');
+    $routes->post('payments/(:num)/allocate','Business::allocate/$1');
+    $routes->post('payments/(:num)/receipt','Business::receipt/$1');
+});

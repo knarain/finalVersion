@@ -301,5 +301,18 @@ final class PhaseZeroTest extends CIUnitTestCase
   $r=$this->api('GET','api/admin/enquiries',$this->owner);$r->assertOK();
   $this->assertCount(2,json_decode($r->response()->getBody(),true)['results']);
  }
+
+ public function testPrivateBusinessInstallerOnlyAppliesSelectedStage(): void {
+  $grants=$this->db->table('role_module_permissions')->countAllResults();
+  [$status]=$this->command(\App\Commands\InstallPrivateBusiness::class,['stage'=>'documents']);$this->assertSame(1,$status);
+  [$status]=$this->command(\App\Commands\InstallPrivateBusiness::class,['stage'=>'clients']);$this->assertSame(0,$status);$this->assertFalse($this->db->tableExists('biz_clients'));
+  foreach(['clients','documents','payments']as$stage){
+   [$status]=$this->command(\App\Commands\InstallPrivateBusiness::class,['stage'=>$stage,'apply'=>true]);$this->assertSame(0,$status);
+   [$status]=$this->command(\App\Commands\InstallPrivateBusiness::class,['stage'=>$stage,'apply'=>true]);$this->assertSame(0,$status);
+  }
+  $this->assertSame(3,$this->db->table('migrations')->countAllResults());$this->assertSame($grants,$this->db->table('role_module_permissions')->countAllResults());$this->assertSame(7,StaffAccess::ownerRoleId());
+  $this->db->query('DROP TABLE biz_allocations');
+  [$status]=$this->command(\App\Commands\InstallPrivateBusiness::class,['stage'=>'payments','apply'=>true]);$this->assertSame(1,$status);$this->assertSame(3,$this->db->table('migrations')->countAllResults());
+ }
 }
 

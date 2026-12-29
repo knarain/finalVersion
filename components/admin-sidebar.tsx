@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ChevronDown, Folder } from 'lucide-react'
+import {backendBase} from '@/lib/backend-base'
+import {adminToken} from '@/lib/admin-session'
 import { getMenuStructure, MenuModule } from '@/lib/permission-service'
 
 type MenuEntry = MenuModule & {module_info?: MenuModule}
@@ -51,6 +53,7 @@ const getIcon = (iconName: string) => {
 }
 
 export default function AdminSidebar() {
+  const [businessLinks,setBusinessLinks] = useState<{url:string;name:string}[]>([])
   const [expandedItems, setExpandedItems] = useState<number[]>([])
   const [modules, setModules] = useState<MenuModule[]>([])
   const [loading, setLoading] = useState(true)
@@ -62,6 +65,14 @@ export default function AdminSidebar() {
   const gallerySettingsUrl="/admin/settings/gallery"
   const hasGallerySettings=modules.some(item=>item.url===gallerySettingsUrl||item.sub_module_info?.some(child=>child.url===gallerySettingsUrl))
   const settingsGroup=modules.find(item=>item.sub_module_info?.length&&(item.url==="/admin/settings"||item.name.toLowerCase()==="settings"))
+
+  useEffect(()=>{
+    const controller=new AbortController()
+    fetch(backendBase+"/api/admin/business/capabilities",{signal:controller.signal,headers:{Authorization:"Bearer "+adminToken()},cache:"no-store"})
+      .then(async response=>{if(!response.ok)return;const {results}=await response.json();const links=[];if(results.clients?.read)links.push({url:"/admin/clients",name:"Clients"});if(results.events?.read)links.push({url:"/admin/events",name:"Events"});if(results.finance?.read)links.push({url:"/admin/payments",name:"Payments"});if(results.documents?.read)links.push({url:"/admin/business-documents",name:"Business documents"});if(results.settings?.read)links.push({url:"/admin/settings/business-documents",name:"Document settings"});setBusinessLinks(links)})
+      .catch(()=>{})
+    return()=>controller.abort()
+  },[])
 
   useEffect(() => {
     fetchMenuStructure()
@@ -200,6 +211,7 @@ export default function AdminSidebar() {
             className={isActive(gallerySettingsUrl)?"bg-blue-600 text-white":"text-gray-300 hover:bg-gray-700"}>
             {getIcon("Image")}<span>Gallery Settings</span>
           </Link>}
+          {businessLinks.filter(link=>!modules.some(item=>item.url===link.url||item.sub_module_info?.some(child=>child.url===link.url))).map(link=><Link key={link.url} href={link.url} aria-current={pathname.startsWith(link.url)?"page":undefined}><Folder size={18}/><span>{link.name}</span></Link>)}
           {!hasHomepageImages && <Link href={homepageImagesUrl}
             aria-current={isActive(homepageImagesUrl) ? "page" : undefined}
             className={isActive(homepageImagesUrl) ? "bg-blue-600 text-white" : "text-gray-300 hover:bg-gray-700"}>

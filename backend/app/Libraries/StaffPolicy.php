@@ -18,6 +18,7 @@ class StaffPolicy
             || ($method === 'POST' && $path === 'api/albums/comments')
             || (in_array($method, ['POST', 'DELETE'], true) && preg_match('#^api/albums/\d+/favorites$#', $path))) return null;
         if ($method === 'DELETE' && preg_match('#^api/albums/comments/\d+$#', $path)) return ['Albums', 'DELETE', false];
+        if ($path === 'api/admin/business' || str_starts_with($path,'api/admin/business/')) return [null,'READ',false];
         if (preg_match('#^api/admin/(profile-settings|profile-update|change-password|2fa/(enable|disable)|logout)$#',$path)) return [null,'READ',false];
         if (preg_match('#^api/permissions/(menu/\d+|check)$#',$path)) return [null,'READ',false];
         if (str_starts_with($path,'api/permissions')) return [null,'READ',true];

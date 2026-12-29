@@ -1,0 +1,32 @@
+// Component tests against scripts/business-preview-server.cjs; all data is explicitly fictional.
+const assert=require('assert');
+const {chromium}=require(process.env.RASHMI_PLAYWRIGHT_MODULE||'playwright-core');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.RASHMI_CHROME||'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'});
+try{for(const width of [390,1440]){
+ const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+ await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ const clientName='Example component client '+width+' '+Date.now();
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:3027/admin/clients/');await page.getByRole('heading',{name:'Clients',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Add client',exact:true}).click();
+ await page.getByLabel('Client name (required)',{exact:true}).fill(clientName);
+ await page.getByLabel('Email',{exact:true}).fill('example-'+width+'@example.test');
+ const request=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/business/clients'));
+ await page.getByRole('button',{name:'Save client',exact:true}).click();const sent=await request;
+ assert(sent.headers()['idempotency-key']?.length>=16);await page.getByText(clientName,{exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:3027/admin/business/?view=documents&document=1');
+ const preview=page.getByRole('article',{name:'A4 document preview'});await preview.waitFor();
+ assert.equal(await preview.locator('strong').count(),1);assert((await preview.innerText()).includes('INR 1,000.10'));
+ assert(!/unit price|internal cost|margin|profit/i.test(await preview.innerText()));
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.reload();await page.getByRole('article',{name:'A4 document preview'}).waitFor();
+ await page.goto('http://127.0.0.1:3027/admin/settings/business-documents/');
+ await page.getByLabel('Business name',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Verified bank / UPI details',{exact:true}).inputValue(),'');
+ assert.equal(await page.getByLabel('Document and tax configuration',{exact:true}).inputValue(),'unconfigured');
+ await page.getByRole('button',{name:'Save document settings',exact:true}).click();
+ await page.getByRole('alert').filter({hasText:'example server supports'}).waitFor();
+ await page.getByLabel('Business name',{exact:true}).focus();assert(await page.getByLabel('Business name',{exact:true}).evaluate(el=>el===document.activeElement));
+ assert.deepEqual(errors,[]);console.log('PASS '+width+'px: real component form request/idempotency header, confirmed result, unpriced quote/one total, refresh/deep link, empty bank details, explicit tax state, save-failure feedback, keyboard focus and no overflow');
+ await context.close();
+}}finally{await browser.close()}})().catch(e=>{console.error(e.message);process.exitCode=1});

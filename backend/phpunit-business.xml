@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/security/bootstrap.php" colors="true" cacheResult="false" failOnWarning="true" failOnRisky="true"><testsuites><testsuite name="PrivateBusiness"><directory>tests/business</directory></testsuite></testsuites></phpunit>
